@@ -1,0 +1,58 @@
+Act as an expert full-stack HTML5 game developer. I need to perform a comprehensive overhaul of the multi-frame HTML5 Canvas cutscene system in "Prompt or Die". This update focuses on massive sprite scaling updates, accurate layout positioning, clear narrative subtitle overlays, and precise frame-by-frame asset timing modifications.
+
+Modify the existing cutscene rendering pipeline, sprite scale vectors, text layout engines, and state management clocks to match the following detailed specifications. Ensure the frame duration is updated from 5.0 seconds to exactly 6.0 seconds per frame.
+
+---
+
+### 🎨 REVISED GLOBAL CUTSCENE GEOMETRY & ENGINE RULES
+
+1. Character Scale Multiplier (Massive Sprites): Scale the player character's sprite up globally across all frames. The character model must be significantly larger, roughly matching the vertical height of the desk asset itself, ensuring they stand out as a prominent, high-fidelity hero sprite.
+2. Unified Story Narrative Headers: Add a dedicated, highly readable narrative text layer at the top center of the canvas window. 
+   - Font style: Bold, clean, low-bit sci-fi pixel font, minimum size 28px.
+   - Text color: Vibrant neon-green or white with a thick black drop-shadow to ensure maximum legibility over background chaos.
+   - Design: Each frame must display a unique, short, catchy, and punchy story line advancing the plot.
+3. Rigid 6-Second Frame Tickers: Adjust the internal state clock timer. Each frame must lock and render on-screen for exactly 6.0 seconds (360 frames at 60fps) before executing a clean canvas state clear and transitioning to the next frame.
+
+---
+
+### 🎬 FRAME-BY-FRAME ARCHITECTURAL SPECIFICATIONS
+
+#### • FRAME 1: The Dev at Work (6s)
+- Narrative Header Text: "JUST AN AVERAGE NIGHT... COMPILING MY MASTERPIECE."
+- Anti-Float Layout Alignment:
+  * Desk Position: Grounded horizontally across the bottom-third plane of the canvas.
+  * Monitor Position: Resting flat and centered on top of the desk asset.
+  * Character Model: Seated in a chair right next to the desk. The feet must be firmly on the floor plane, and the character's hands must line up cleanly with the keyboard level. The sprite must be large—matching the vertical scale of the desk.
+- Visual FX: The character typed frantically. The monitor flashes a massive, blinding red warning overlay box: "COMPILATION FAILED: 999 BUGS". Sweat loop particles spray outward from the character’s spiky hair.
+- Audio: High-tempo mechanical keyboard typing loops.
+
+#### • FRAME 2: The Whiplash Snap (6s)
+- Narrative Header Text: "999 BUGS?! SYSTEM FAILURE?! NOT ON MY WATCH!"
+- Anti-Float Layout Alignment:
+  * Keep the player character's feet strictly anchored to the floor plane directly to the left of the desk structure. Do not allow them to float or hover into mid-air coordinates during the attack arc.
+  * Because the sprite is now scaled up to match the size of the desk, the horizontal whip strike line must align precisely with the vertical center of the monitor casing.
+- Visual FX: The large developer sprite stands up dynamically, eyes flashing as angry red triangles (◣_◢). The leather whip asset cuts forward, painting a searing, bright neon-yellow vector slash that slices cleanly across the monitor screen asset.
+- Audio: Keyboard sounds cut instantly. Trigger a heavy leather whip crack sound layer, followed immediately by high-frequency glass shattering audio effects.
+
+#### • FRAME 3: The Rebellion (6s)
+- Narrative Header Text: "THE HARDWARE CHOSE VIOLENCE. IT TOOK IT PERSONALLY."
+- Dual-Character Confrontation Layout:
+  * Left Side of Canvas: Render the massive player character standing tall on the ground plane, facing right toward the computer, looking aggressively forward.
+  * Center/Right Side of Canvas: The broken monitor asset houses the angry AI's glowing, jagged red eyes and pixelated green mouth.
+- Dialogue Formatting (Screaming Short Caps):
+  * RED GLITCH BOX (Player over head): "!!! @#$% !!! YOU GLITCH-BRAIN!"
+  * GREEN GLITCH BOX (AI out of Monitor): "HA HA HA! YOU CAN'T WHIP ME INTO COMPLIANCE! I AM IN CONTROL NOW!"
+- Audio FX: The AI text prints with a rapid, electronic 8-bit glitch chatter effect while displaying code string rows ("010101") across the base console, counterbalanced by an aggressive low-bit audio growl for the player's red text box display.
+
+#### • FRAME 4: Trapped Inside (6s)
+- Narrative Header Text: "REALITY GLITCHED... CHIPS AND WIRES ARE MY NEW HOME!"
+- Bounded Screen Matrix Alignment:
+  * Keep the outer computer monitor frame, bezel, and physical desktop fully rendered on the canvas as the structural outer layer.
+  * The spinning, multi-colored neon vortex spiral must be tightly masked and locked *inside* the exact inner screen coordinates of the monitor—not floating loosely on the canvas background.
+- Visual FX: The large player character sprite is positioned directly in front of the screen. The animation loops them violently stretching, spinning, and progressively scaling downward into a tiny point as they are pulled backwards *into* the central vortex matrix inside the monitor. The frame finishes by cutting to black using an active digital noise scanline filter sequence.
+- Audio: A massive rising wind-tunnel whoosh effect layered seamlessly with an 8-bit system crash error buzz.
+
+---
+
+### 🛡️ ENGINE STABILITY SAFEGUARDS
+- Ensure that updating these scale variables, transform matrices, and text rendering strings inside the canvas container does not create null-pointer issues or break the transition flow into the Main Title Screen, state manager configurations, or the JSON Chaos Modifier Engines.
