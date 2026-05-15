@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Prompt or Die"
+version = "1.0.0"
+id = "artifacts/prompt-or-die"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24446
+
+[services.development]
+run = "pnpm --filter @workspace/prompt-or-die run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/prompt-or-die", "run", "build" ]
+publicDir = "artifacts/prompt-or-die/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24446"
+BASE_PATH = "/"

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>Prompt or Die</title>
+    <meta name="description" content="A fast-paced browser microgame. Survive the chaos. Type to cheat death." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game-wrapper">
+      <canvas id="game-canvas"></canvas>
+      <div id="ui-overlay">
+        <div id="hud">
+          <span id="hud-round">ROUND <span id="round-num">1</span></span>
+          <span id="hud-lives">LIVES <span id="lives-num">3</span></span>
+          <span id="hud-score">SCORE <span id="score-num">0</span></span>
+        </div>
+        <div id="prompt-bar" class="hidden">
+          <span id="prompt-label">PROMPT &gt;</span>
+          <input id="prompt-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" />
+          <span id="prompt-charges">CHARGES: <span id="charges-num">1</span></span>
+        </div>
+        <div id="status-banner" class="hidden"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
