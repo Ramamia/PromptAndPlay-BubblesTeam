@@ -130,11 +130,7 @@ export class HUD {
       btn.className = 'prem-card-trigger';
       btn.innerHTML = `${pi.label}<br><span class="prem-price">${pi.price}</span>`;
       btn.addEventListener('click', () => {
-        if (typeof window.triggerStripeCheckout === 'function') {
-          window.triggerStripeCheckout(pi.id, vault.querySelector('#prem-status'));
-        } else {
-          vault.querySelector('#prem-status').textContent = 'Stripe not available. Connect via Replit Integrations.';
-        }
+        window.triggerStripeCheckout(pi.id, vault.querySelector('#prem-status'));
       });
       row.appendChild(btn);
     }

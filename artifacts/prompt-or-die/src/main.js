@@ -70,31 +70,30 @@ let resultAutoTimer = 0;
 const RESULT_AUTO_DELAY = 3;
 let promptBarShown  = false;
 
-// ── Stripe checkout trigger (exposed on window for hud.js buttons) ────────────
+// ── Stripe / Mock checkout trigger (exposed on window for hud.js buttons) ─────
+// Sandbox mode: always redirect directly to /mock-checkout.html.
+// When STRIPE_SECRET_KEY is present on the server the same URL triggers a real
+// Stripe hosted checkout via /api/create-checkout-session instead.
 
-window.triggerStripeCheckout = async function(itemId, statusEl) {
-  if (statusEl) { statusEl.textContent = '⏳ Connecting to payment gateway...'; }
+const _CHECKOUT_ITEMS = {
+  hearts_3:  { name: '3 Extra Life Matrix',    price: '$0.99' },
+  coins_50:  { name: '50 Cyber Currency Pack',  price: '$1.49' },
+  prompts_4: { name: '4 Core Prompt Decoders',  price: '$1.99' },
+};
 
-  // Save economy state so it can be restored after redirect
+window.triggerStripeCheckout = function(itemId, statusEl) {
+  const item = _CHECKOUT_ITEMS[itemId] || { name: itemId, price: '' };
+
+  // Persist economy so items survive the redirect
   economy.save();
 
-  try {
-    const res  = await fetch('/api/create-checkout-session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ itemId }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.url) {
-      const msg = data.error || 'Payment gateway error.';
-      if (statusEl) statusEl.textContent = `❌ ${msg}`;
-      return;
-    }
-    // Redirect to Stripe checkout
-    window.location.href = data.url;
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `❌ Network error: ${err.message}`;
-  }
+  // Go directly to the local sandbox checkout page — no API call required
+  const params = new URLSearchParams({
+    item_id:    itemId,
+    item_name:  item.name,
+    item_price: item.price,
+  });
+  window.location.href = `/mock-checkout.html?${params}`;
 };
 
 // ── Payment URL Interceptor — runs at page load before game boot ──────────────
