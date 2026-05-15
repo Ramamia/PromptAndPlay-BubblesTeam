@@ -1,0 +1,30 @@
+The premium shop payment redirection logic is broken. When a user clicks "Simulate Successful Payment" for a premium pack, the game routes completely back to the main Welcome/Title screen instead of staying in the shop, and the purchased items (like the 3 Hearts) are never actually saved or added to the game session.
+
+Please systematically rewrite the URL interceptor and session state handling using these explicit rules:
+
+1. Intercept Parameters BEFORE Main State Init:
+   At the absolute top of your main game initialization script (before triggering any Title Screen state or canvas asset preloading), inspect the current URL parameters:
+   const urlParams = new URLSearchParams(window.location.search);
+   const paymentStatus = urlParams.get('payment_status');
+   const itemId = urlParams.get('item_id');
+
+2. Server-Authoritative Fulfill & Force LocalStorage Persistence:
+   If 'paymentStatus === "success"' and an 'itemId' exists, execute the item injection BEFORE doing anything else:
+   - Read your global state variables (e.g., gameEconomy.hearts, gameEconomy.coins, gameEconomy.prompts or whatever exact global state names you use).
+   - If itemId === 'hearts_3', add exactly +3 to your live hearts pool.
+   - If itemId === 'coins_50', add exactly +50 to your live coins pool.
+   - If itemId === 'prompts_4', add exactly +4 to your live prompts pool.
+   - Immediately force-write these updated numbers into LocalStorage so they survive any page refreshes or redirect wipes (e.g., localStorage.setItem('pod_hearts', currentHearts)).
+
+3. Prevent Main Menu Redirect (Stay in the Shop State):
+   - Do NOT run your default `showWelcomeScreen()` or `initGame()` sequence if a successful payment redirect is detected.
+   - Instead, immediately invoke your global state flag that bypasses the title menu, sets the current game phase or round tracker to its previous active intermission state, and directly calls your `openShopUI()` function.
+   - The player must land exactly back inside the open Corrupt Shop menu with their updated items visibly reflected in the top-left HUD counters.
+
+4. Prevent URL Infinite Rewind Loops:
+   - Once the items are applied and saved, immediately run:
+     window.history.replaceState({}, document.title, window.location.pathname);
+   - This cleanly wipes the '?payment_status=success' query variables from the browser's address bar without triggering a reload, so refreshing the page later doesn't let the user exploit infinite free items.
+
+5. Test the Loop Continuity:
+   Verify that after clicking "Simulate Successful Payment", the player pops right back into the Corrupt Shop, sees their newly purchased hearts or prompts immediately, and can seamlessly click the green "LEAVE SHOP →" button to start the next chaotic level without crashing.

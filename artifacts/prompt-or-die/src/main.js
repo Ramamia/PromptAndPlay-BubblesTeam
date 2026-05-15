@@ -70,6 +70,9 @@ let resultAutoTimer = 0;
 const RESULT_AUTO_DELAY = 3;
 let promptBarShown  = false;
 
+// Set by payment interceptor — skips BOOT→CUTSCENE→MENU and lands in SHOP
+let _returnToShop = false;
+
 // ── Stripe / Mock checkout trigger (exposed on window for hud.js buttons) ─────
 // Sandbox mode: always redirect directly to /mock-checkout.html.
 // When STRIPE_SECRET_KEY is present on the server the same URL triggers a real
@@ -84,8 +87,9 @@ const _CHECKOUT_ITEMS = {
 window.triggerStripeCheckout = function(itemId, statusEl) {
   const item = _CHECKOUT_ITEMS[itemId] || { name: itemId, price: '' };
 
-  // Persist economy so items survive the redirect
+  // Persist economy AND current level so both survive the redirect
   economy.save();
+  localStorage.setItem('pod_shop_level', String(worldCtx.level));
 
   // Go directly to the local sandbox checkout page — no API call required
   const params = new URLSearchParams({
@@ -96,27 +100,34 @@ window.triggerStripeCheckout = function(itemId, statusEl) {
   window.location.href = `/mock-checkout.html?${params}`;
 };
 
-// ── Payment URL Interceptor — runs at page load before game boot ──────────────
+// ── Payment URL Interceptor — runs at module parse time, BEFORE state machine ──
+// If a payment return is detected:
+//   • Economy is loaded + items injected + re-saved immediately
+//   • worldCtx.level is restored from localStorage so the shop round is correct
+//   • _returnToShop flag tells STATE.BOOT to skip CUTSCENE/MENU and open SHOP
+//   • URL params are wiped so a page refresh won't re-apply items
 
 (function checkPaymentReturn() {
   const params = new URLSearchParams(window.location.search);
   const status = params.get('payment_status');
   if (!status) return;
 
-  // Clear URL params immediately to prevent duplicate processing on refresh
+  // Wipe params immediately — prevents infinite free-item exploit on refresh
   window.history.replaceState({}, document.title, window.location.pathname);
+
+  // Restore the level the player was at when they clicked Buy
+  const savedLevel = parseInt(localStorage.getItem('pod_shop_level') || '3', 10);
+  worldCtx.level = isNaN(savedLevel) ? 3 : savedLevel;
 
   const notify = document.getElementById('payment-notify');
   const inner  = document.getElementById('payment-notify-inner');
-  if (!notify || !inner) return;
 
   if (status === 'success') {
     const itemId = params.get('item_id');
     const cfg    = PREMIUM_ITEM_CFG[itemId];
 
-    // Restore saved economy state
+    // Restore saved economy, inject purchased items, re-persist immediately
     economy.load();
-
     if (cfg) {
       if (cfg.type === 'hearts')  { for (let i = 0; i < cfg.qty; i++) economy.addHeart(); }
       if (cfg.type === 'coins')   economy.addCoins(cfg.qty);
@@ -124,29 +135,40 @@ window.triggerStripeCheckout = function(itemId, statusEl) {
       economy.save();
     }
 
-    inner.innerHTML = `
-      <div class="pay-notify-icon">⚡</div>
-      <div class="pay-notify-title">REALITY HACKED</div>
-      <div class="pay-notify-msg">Premium data loaded successfully!<br>
-        ${cfg ? `+${cfg.qty} ${cfg.type} added to your run.` : ''}
-      </div>
-      <button id="pay-notify-ok" class="btn-primary">CONTINUE</button>`;
-    notify.classList.remove('hidden');
-    document.getElementById('pay-notify-ok').addEventListener('click', () => {
-      notify.classList.add('hidden');
-    });
+    // Signal BOOT to jump straight to SHOP
+    _returnToShop = true;
+
+    // Show notification overlay — it sits above the shop, user dismisses it
+    if (notify && inner) {
+      inner.innerHTML = `
+        <div class="pay-notify-icon">⚡</div>
+        <div class="pay-notify-title">REALITY HACKED</div>
+        <div class="pay-notify-msg">Premium data loaded successfully!<br>
+          ${cfg ? `+${cfg.qty} ${cfg.type} injected into your run.` : ''}
+        </div>
+        <button id="pay-notify-ok" class="btn-primary">BACK TO SHOP</button>`;
+      notify.classList.remove('hidden');
+      document.getElementById('pay-notify-ok').addEventListener('click', () => {
+        notify.classList.add('hidden');
+      });
+    }
 
   } else if (status === 'cancelled') {
-    economy.load(); // restore state even on cancel
-    inner.innerHTML = `
-      <div class="pay-notify-icon">🤖</div>
-      <div class="pay-notify-title">TRANSACTION ABANDONED</div>
-      <div class="pay-notify-msg">Couldn't afford the premium edge?</div>
-      <button id="pay-notify-ok" class="btn-danger">RETURN TO GAME</button>`;
-    notify.classList.remove('hidden');
-    document.getElementById('pay-notify-ok').addEventListener('click', () => {
-      notify.classList.add('hidden');
-    });
+    // Restore economy state (no items added) and return to shop
+    economy.load();
+    _returnToShop = true;
+
+    if (notify && inner) {
+      inner.innerHTML = `
+        <div class="pay-notify-icon">🤖</div>
+        <div class="pay-notify-title">TRANSACTION ABANDONED</div>
+        <div class="pay-notify-msg">Couldn't afford the premium edge?<br>Your run state has been restored.</div>
+        <button id="pay-notify-ok" class="btn-danger">BACK TO SHOP</button>`;
+      notify.classList.remove('hidden');
+      document.getElementById('pay-notify-ok').addEventListener('click', () => {
+        notify.classList.add('hidden');
+      });
+    }
   }
 })();
 
@@ -190,7 +212,15 @@ sm.register(STATE.BOOT, {
     hud.hideAll();
     Audio.init();
     cutscene.reset();
-    sm.transition(STATE.CUTSCENE);
+
+    if (_returnToShop) {
+      // Payment return: skip cutscene + menu, drop player straight into shop.
+      // worldCtx.level and economy are already set by the interceptor above.
+      _returnToShop = false;
+      sm.transition(STATE.SHOP);
+    } else {
+      sm.transition(STATE.CUTSCENE);
+    }
   },
 });
 
