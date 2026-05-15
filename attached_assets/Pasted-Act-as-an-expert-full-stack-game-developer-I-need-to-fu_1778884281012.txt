@@ -1,0 +1,116 @@
+Act as an expert full-stack game developer. I need to fully integrate a secure, robust monetization engine into my existing full-stack HTML5/JS/CSS game "Prompt or Die" using a Node.js/Express backend and a vanilla JS frontend. 
+
+This must completely implement real-money transactions via Replit's native Stripe Sandbox integration and upgrade the "Watch Ad" feature into an interactive, non-skippable canvas-rendered video experience. 
+
+Do NOT touch, refactor, or alter the execution logic of the core microgame levels, physics modules, the JSON chaos engines, main menus, or the timeline clocks of the intro cutscenes. Seamlessly bind onto the existing economy state variables and local UI containers.
+
+Implement according to these exact, detailed instructions:
+
+---
+
+### 1. BACKEND GATEWAY INFRASTRUCTURE (`server.js`)
+Create or modify the Node.js/Express backend to host secure microtransaction pipes.
+
+* Secure Environment Variables: Absolutely zero API keys or signatures must be hardcoded. Use `process.env.STRIPE_SECRET_KEY` and `process.env.STRIPE_WEBHOOK_SECRET` via Replit Secrets exclusively.
+* Deployment URL Determination: Dynamically assign the application's domain using Replit system flags to guarantee success paths execute correctly:
+  const DOMAIN = process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 'http://localhost:3000';
+* Core Item Database: Hardcode an immutable server-side inventory object with the following strict ID matching parameters:
+  - 'hearts_3': { name: '3 Extra Life Matrix', price: 99, qty: 3, type: 'hearts' }
+  - 'coins_50': { name: '50 Cyber Currency Pack', price: 149, qty: 50, type: 'coins' }
+  - 'prompts_4': { name: '4 Core Prompt Decoders', price: 199, qty: 4, type: 'prompts' }
+* Session Router (`POST /api/create-checkout-session`):
+  - Read incoming JSON bodies containing a valid string 'itemId'.
+  - Initialize `stripe.checkout.sessions.create` mapping to currency 'usd', using 'card' payment methods in 'payment' mode.
+  - Return target endpoints must append validation parameters:
+    * success_url: `${DOMAIN}/?payment_status=success&item_id=${itemId}&session_id={CHECKOUT_SESSION_ID}`
+    * cancel_url: `${DOMAIN}/?payment_status=cancelled`
+  - Populate the checkout session's 'metadata' block with 'itemId', 'qty', and 'type' keys to protect tracking state.
+* Webhook Verification Endpoint (`POST /api/webhook`):
+  - Listen via raw body stream processing (`express.raw({ type: 'application/json' })`) to parse signatures.
+  - Use `stripe.webhooks.constructEvent` against the signature array header to verify transaction validity.
+  - When a `checkout.session.completed` event is received, parse the payload metadata and log a secure console signature confirming fulfillment clearing.
+
+---
+
+### 2. FRONTEND HUD & STRIPE TRANSACTION LAYER (`public/game.js`)
+Wire the checkout responses directly into the existing game initialization cycles and the central economy states.
+
+* Pre-Load Redirection Interceptor: At the absolute entry point of the script loading lifecycle (before rendering menus or levels), check the window context parameter query strings:
+  - If `payment_status=success` is discovered alongside an `item_id`, read the item ID configuration immediately.
+  - Directly increment the local economy state vectors matching your exact UI parameters: `gameEconomy.hearts`, `gameEconomy.coins`, or `gameEconomy.prompts`.
+  - Trigger `saveEconomy()` to write changes cleanly to LocalStorage.
+  - Clear the browser parameters immediately using `window.history.replaceState` to prevent item duplication exploits on page refresh.
+  - Render an active neon overlay box reading: "⚡ REALITY HACKED ⚡ Premium data loaded successfully!".
+  - If `payment_status=cancelled` is intercepted, flash an AI system insult box: "Transaction abandoned. Couldn't afford the premium edge?".
+* Injecting Premium Shop UI Tier: Inside the `openShopUI()` function (referencing your uploaded HUD and item card button layout), modify the container to add a new section without shifting existing positioning:
+  - Keep the default top-left HUD layout tracking `❤️ HEARTS: X` and `💬 PROMPTS: Y` visible.
+  - Below the primary coin-purchase cards, inject a new, glowing layout section: `<div class="premium-checkout-vault">`.
+  - Add three distinct purchase cards styled with neon borders matching your palette:
+    * Button 1: "❤️ Buy 3 Hearts ($0.99)" -> fires `triggerStripeCheckout('hearts_3')`
+    * Button 2: "🪙 Buy 50 Coins ($1.49)" -> fires `triggerStripeCheckout('coins_50')`
+    * Button 3: "⌨️ Buy 4 Prompts ($1.99)" -> fires `triggerStripeCheckout('prompts_4')`
+* Checkout Hook Execution: The `triggerStripeCheckout` function must lock the UI, apply an overall loading class to the shop container, fire an async `fetch` payload to `/api/create-checkout-session`, extract the resulting response session URL variable, and apply `window.location.href = data.url` to redirect safely to the Stripe checkout grid.
+
+---
+
+### 3. INTERACTIVE REWARDED AD CANVAS VIDEO SIMULATOR
+Replace the static text countdown link with an active, non-skippable canvas video commercial simulation block.
+
+* Watch Event Overhaul: Clicking the "Watch Ad (Fake)" card button must completely stop all background level ticking updates, pause game loop delta tracking clocks, and open a full-screen, top-tier z-index viewport element: `#video-ad-viewport`.
+* Video Frame Rendering Engine: Create an internal canvas loop drawing 60 frames per second inside the ad display module.
+  - Draw a dynamic background matrix updating random hsl accent values frame-by-frame.
+  - Center-align text animations promoting fake items like "NEURAL BOOST™ SYRUP // OVERCLOCK YOUR RUNS".
+  - Drive a linear particle acceleration track across the bottom frame boundary lines to visualize live playback loading.
+* Anti-Cheat Non-Skippable Tracking Logic:
+  - Maintain a strict 15-second tracking interval loop. Display a visible overlay reading: "Ad Remaining: X Seconds".
+  - Provide a functional Mute/Unmute toggle button that controls audio gain nodes safely via the Web Audio API without causing cross-layer leakage.
+  - Render a secondary closure button: `#ad-bypass-close-btn`. If this close button is triggered BEFORE the remaining time hits 0, clear all loops, remove the player overlay modal immediately, do NOT award coins, and trigger an explicit AI warning screen: "Nice try. No shortcut rewards for ad-skippers."
+  - When the countdown hits 0, update the button interface text class to read "CLAIM COINS & RESUME". Clicking it will award the +15 coin variables instantly, write back to local tracking state cleanly, close the ad display canvas, and bring back the standard shop card layer.
+
+---
+
+### 4. COMPACT LAYOUT STYLING ENHANCEMENTS (`public/style.css`)
+Add these styling profiles to maintain a clean aesthetic across your shop additions.
+
+```css
+.premium-checkout-vault {
+  margin-top: 20px;
+  background: rgba(18, 12, 32, 0.85);
+  border: 2px dashed #e2a9f1;
+  padding: 12px;
+  border-radius: 6px;
+}
+.prem-grid-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.prem-card-trigger {
+  background: #000;
+  color: #c9f1be;
+  border: 1px solid #732683;
+  padding: 8px 14px;
+  font-family: monospace;
+  cursor: pointer;
+}
+.prem-card-trigger:hover:not(:disabled) {
+  background: #732683;
+  color: #fff;
+  box-shadow: 0 0 10px #e2a9f1;
+}
+#video-ad-viewport {
+  position: fixed;
+  top:0; left:0; width:100vw; height:100vh;
+  background: #000;
+  z-index: 9999999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hidden-kill-btn {
+  background: #ff3333 !important;
+  color: white;
+  cursor: pointer;
+}

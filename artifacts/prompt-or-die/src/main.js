@@ -13,9 +13,17 @@ import { MenuScreen }     from './screens/menu.js';
 import { MicrogameManager } from './microgames/manager.js';
 import { generateRuleset, applyRuleset } from './systems/chaos.js';
 import { Economy, SHOP_ITEMS } from './systems/economy.js';
+import { AdCanvas }       from './systems/adCanvas.js';
 import { interpretPrompt, WIN_TAUNTS, LOSE_TAUNTS, GAMEOVER_TAUNTS } from './systems/prompt.js';
 
-// ── Setup ───────────────────────────────────────────────────────────────────
+// ── Stripe premium item lookup (mirrors server) ───────────────────────────────
+const PREMIUM_ITEM_CFG = {
+  hearts_3:  { qty: 3,  type: 'hearts'  },
+  coins_50:  { qty: 50, type: 'coins'   },
+  prompts_4: { qty: 4,  type: 'prompts' },
+};
+
+// ── Setup ────────────────────────────────────────────────────────────────────
 
 const canvas   = document.getElementById('game-canvas');
 const renderer = new Renderer(canvas);
@@ -27,6 +35,7 @@ const menu     = new MenuScreen(renderer);
 const mgr      = new MicrogameManager();
 const economy  = new Economy();
 const sm       = new StateMachine();
+const adCanvas = new AdCanvas();
 
 // World context
 const worldCtx = {
@@ -56,10 +65,91 @@ let currentRuleset  = null;
 let levelTimer      = 0;
 let LEVEL_DURATION  = 12;
 let announceTimer   = 0;
-const ANNOUNCE_DURATION = 5.0;   // ← 5 seconds briefing screen
+const ANNOUNCE_DURATION = 5.0;
 let resultAutoTimer = 0;
 const RESULT_AUTO_DELAY = 3;
 let promptBarShown  = false;
+
+// ── Stripe checkout trigger (exposed on window for hud.js buttons) ────────────
+
+window.triggerStripeCheckout = async function(itemId, statusEl) {
+  if (statusEl) { statusEl.textContent = '⏳ Connecting to payment gateway...'; }
+
+  // Save economy state so it can be restored after redirect
+  economy.save();
+
+  try {
+    const res  = await fetch('/api/create-checkout-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.url) {
+      const msg = data.error || 'Payment gateway error.';
+      if (statusEl) statusEl.textContent = `❌ ${msg}`;
+      return;
+    }
+    // Redirect to Stripe checkout
+    window.location.href = data.url;
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `❌ Network error: ${err.message}`;
+  }
+};
+
+// ── Payment URL Interceptor — runs at page load before game boot ──────────────
+
+(function checkPaymentReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get('payment_status');
+  if (!status) return;
+
+  // Clear URL params immediately to prevent duplicate processing on refresh
+  window.history.replaceState({}, document.title, window.location.pathname);
+
+  const notify = document.getElementById('payment-notify');
+  const inner  = document.getElementById('payment-notify-inner');
+  if (!notify || !inner) return;
+
+  if (status === 'success') {
+    const itemId = params.get('item_id');
+    const cfg    = PREMIUM_ITEM_CFG[itemId];
+
+    // Restore saved economy state
+    economy.load();
+
+    if (cfg) {
+      if (cfg.type === 'hearts')  { for (let i = 0; i < cfg.qty; i++) economy.addHeart(); }
+      if (cfg.type === 'coins')   economy.addCoins(cfg.qty);
+      if (cfg.type === 'prompts') { for (let i = 0; i < cfg.qty; i++) economy.addPromptCharge(); }
+      economy.save();
+    }
+
+    inner.innerHTML = `
+      <div class="pay-notify-icon">⚡</div>
+      <div class="pay-notify-title">REALITY HACKED</div>
+      <div class="pay-notify-msg">Premium data loaded successfully!<br>
+        ${cfg ? `+${cfg.qty} ${cfg.type} added to your run.` : ''}
+      </div>
+      <button id="pay-notify-ok" class="btn-primary">CONTINUE</button>`;
+    notify.classList.remove('hidden');
+    document.getElementById('pay-notify-ok').addEventListener('click', () => {
+      notify.classList.add('hidden');
+    });
+
+  } else if (status === 'cancelled') {
+    economy.load(); // restore state even on cancel
+    inner.innerHTML = `
+      <div class="pay-notify-icon">🤖</div>
+      <div class="pay-notify-title">TRANSACTION ABANDONED</div>
+      <div class="pay-notify-msg">Couldn't afford the premium edge?</div>
+      <button id="pay-notify-ok" class="btn-danger">RETURN TO GAME</button>`;
+    notify.classList.remove('hidden');
+    document.getElementById('pay-notify-ok').addEventListener('click', () => {
+      notify.classList.add('hidden');
+    });
+  }
+})();
 
 // ── Pause system ─────────────────────────────────────────────────────────────
 
@@ -76,7 +166,6 @@ function setPause(val) {
   }
 }
 
-// Global ESC handler — only active in MICROGAME
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (sm.current === STATE.MICROGAME) {
@@ -87,7 +176,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Pause button click
 const pauseBtn = document.getElementById('pause-btn');
 if (pauseBtn) {
   pauseBtn.addEventListener('click', (e) => {
@@ -96,7 +184,7 @@ if (pauseBtn) {
   });
 }
 
-// ── State Machine ───────────────────────────────────────────────────────────
+// ── State Machine ────────────────────────────────────────────────────────────
 
 sm.register(STATE.BOOT, {
   enter() {
@@ -114,7 +202,6 @@ sm.register(STATE.CUTSCENE, {
     renderer.setRotation(0);
   },
   update(dt) {
-    // Skip on space or click
     if (input.pressed('Space') || input.mouse.justDown) {
       cutscene.skip();
     }
@@ -231,13 +318,11 @@ sm.register(STATE.MICROGAME, {
 
     const result = mgr.update(dt, input, player, worldCtx);
 
-    // Timer expired → survival win
     if (levelTimer >= LEVEL_DURATION && !result.done) {
       sm.transition(STATE.RESULT, { won: true });
       return;
     }
 
-    // Microgame done (win OR lose from game logic)
     if (result.done) {
       sm.transition(STATE.RESULT, { won: result.won === true });
       return;
@@ -301,11 +386,16 @@ sm.register(STATE.SHOP, {
       economy.promptCharges,
       SHOP_ITEMS,
       (item) => {
+        // ── Rewarded ad — interactive 15s canvas ad ──
         if (item.id === 'ad') {
-          economy.addCoins(15);
-          hud.updateShopCoins(economy.coins);
-          hud.updateShopResources(economy.hearts, economy.promptCharges);
-          Audio.coin();
+          adCanvas.show().then(({ claimed }) => {
+            if (claimed) {
+              economy.addCoins(15);
+              hud.updateShopCoins(economy.coins);
+              hud.updateShopResources(economy.hearts, economy.promptCharges);
+              Audio.coin();
+            }
+          });
           return;
         }
         if (!economy.spendCoins(item.cost)) return;
@@ -341,12 +431,10 @@ sm.register(STATE.GAMEOVER, {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function advanceAfterResult(won) {
-  // If player lost AND is now dead, game over
   if (!won && economy.dead) {
     sm.transition(STATE.GAMEOVER);
     return;
   }
-  // Show shop every 3 rounds
   if ((worldCtx.level + 1) % 3 === 0) {
     worldCtx.level++;
     sm.transition(STATE.SHOP);
@@ -378,7 +466,7 @@ function setupPromptHandler() {
   input_el.addEventListener('keydown', handler);
 }
 
-// ── Render loop ──────────────────────────────────────────────────────────────
+// ── Render loop ───────────────────────────────────────────────────────────────
 
 function render() {
   renderer.resize();
@@ -396,7 +484,7 @@ function render() {
 
   if (sm.current === STATE.MICROGAME || sm.current === STATE.ANNOUNCE) {
     const glitch = worldCtx.glitchLevel || 0;
-    const neon = worldCtx.neonPanic;
+    const neon   = worldCtx.neonPanic;
 
     renderer.palette.bg = neon
       ? `hsl(${Date.now() * 0.1 % 360},30%,3%)`

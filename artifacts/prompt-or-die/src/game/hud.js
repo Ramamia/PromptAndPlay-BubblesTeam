@@ -1,3 +1,10 @@
+// Frontend item config — mirrors server ITEMS (qty only; type used for display)
+const PREMIUM_ITEMS = [
+  { id: 'hearts_3',  label: '❤️ Buy 3 Hearts',     price: '$0.99' },
+  { id: 'coins_50',  label: '🪙 Buy 50 Coins',      price: '$1.49' },
+  { id: 'prompts_4', label: '⌨️ Buy 4 Prompts',     price: '$1.99' },
+];
+
 export class HUD {
   constructor() {
     this.$hud     = document.getElementById('hud');
@@ -93,8 +100,10 @@ export class HUD {
 
   showShop(coins, hearts, prompts, items, onBuy, onLeave) {
     this.$shopCoins.textContent = coins;
-    if (this.$shopHearts) this.$shopHearts.textContent = hearts;
+    if (this.$shopHearts)  this.$shopHearts.textContent  = hearts;
     if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
+
+    // Standard in-game items
     this.$shopItems.innerHTML = '';
     for (const item of items) {
       const btn = document.createElement('button');
@@ -104,6 +113,32 @@ export class HUD {
       btn.onclick = () => onBuy(item);
       this.$shopItems.appendChild(btn);
     }
+
+    // ── Premium checkout vault ──────────────────────────────────────────────
+    const vault = document.createElement('div');
+    vault.className = 'premium-checkout-vault';
+    vault.innerHTML = `
+      <div class="premium-vault-title">⚡ PREMIUM UPGRADE VAULT</div>
+      <div class="premium-vault-sub">Real money. Instant power. No regrets.</div>
+      <div class="prem-grid-row" id="prem-grid-row"></div>
+      <div id="prem-status" class="prem-status"></div>`;
+    this.$shopItems.appendChild(vault);
+
+    const row = vault.querySelector('#prem-grid-row');
+    for (const pi of PREMIUM_ITEMS) {
+      const btn = document.createElement('button');
+      btn.className = 'prem-card-trigger';
+      btn.innerHTML = `${pi.label}<br><span class="prem-price">${pi.price}</span>`;
+      btn.addEventListener('click', () => {
+        if (typeof window.triggerStripeCheckout === 'function') {
+          window.triggerStripeCheckout(pi.id, vault.querySelector('#prem-status'));
+        } else {
+          vault.querySelector('#prem-status').textContent = 'Stripe not available. Connect via Replit Integrations.';
+        }
+      });
+      row.appendChild(btn);
+    }
+
     document.getElementById('btn-leave-shop').onclick = onLeave;
     this.$shop.classList.remove('hidden');
   }
@@ -111,13 +146,12 @@ export class HUD {
 
   updateShopCoins(n) {
     this.$shopCoins.textContent = n;
-    // Also refresh disabled states
     const buttons = this.$shopItems ? this.$shopItems.querySelectorAll('.shop-item') : [];
     buttons.forEach(btn => { /* cost is in btn text; re-disable if needed */ });
   }
 
   updateShopResources(hearts, prompts) {
-    if (this.$shopHearts) this.$shopHearts.textContent = hearts;
+    if (this.$shopHearts)  this.$shopHearts.textContent  = hearts;
     if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
   }
 

@@ -34,6 +34,9 @@ export default defineConfig({
   server: {
     port, strictPort: true, host: "0.0.0.0", allowedHosts: true,
     fs: { strict: true },
+    proxy: {
+      '/api': { target: 'http://localhost:3001', changeOrigin: false },
+    },
   },
   preview: { port, host: "0.0.0.0", allowedHosts: true },
 });
