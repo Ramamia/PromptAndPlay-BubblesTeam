@@ -580,17 +580,51 @@ export class Cutscene {
     // Body
     ctx.fillStyle = '#1e3a8a';
     ctx.fillRect(charCX - bodyW / 2, bodyTop, bodyW, bodyH);
-    // Arms — right arm extended toward keyboard
+    // ── Typing arms: both reach RIGHTWARD toward the keyboard ──
+    // High-frequency alternating strike: left hand → forward, right → retract, then swap.
+    // No vertical bobbing — purely horizontal (X-axis) key-strike motion.
+    const typeCycle  = Math.sin(this._t * 18);  // fast alternation
+    const leftStrike  = typeCycle > 0 ?  4 : -2; // left hand: +4 strike / -2 retract
+    const rightStrike = typeCycle > 0 ? -2 :  4; // right hand: -2 retract / +4 strike
+
+    // Shoulder anchors (at body sides, slightly below top of body)
+    const shoulderY  = bodyTop + 20;
+    // Arms slope gently downward toward the desk surface
+    const handY      = bodyTop + 38;   // hand height ≈ keyboard plane
+
+    // Left shoulder starts at charCX - bodyW/2, reaches rightward across torso to keyboard
+    const leftShoulderX  = charCX - bodyW / 2;
+    const leftHandX      = charCX + bodyW / 2 + 36 + leftStrike;
+
+    // Right shoulder at charCX + bodyW/2, extends further right to keyboard
+    const rightShoulderX = charCX + bodyW / 2;
+    const rightHandX     = charCX + bodyW / 2 + 64 + rightStrike;
+
+    // Draw each arm as two segments (upper + forearm) for a natural elbow angle
     ctx.fillStyle = '#5588aa';
-    const armBob = Math.sin(this._t * 14) * 4;
-    // Right arm reaches rightward to keyboard
-    ctx.fillRect(charCX + bodyW / 2, bodyTop + 16 + armBob, 52, 10);
-    // Left arm visible
-    ctx.fillRect(charCX - bodyW / 2 - 40, bodyTop + 16 - armBob, 40, 10);
-    // Hands
+    // Left upper arm (shoulder → elbow midpoint)
+    const leftElbowX = (leftShoulderX + leftHandX) / 2;
+    const leftElbowY = (shoulderY + handY) / 2 - 4;  // slight arc upward at elbow
+    ctx.fillRect(Math.min(leftShoulderX, leftElbowX), shoulderY - 4, Math.abs(leftElbowX - leftShoulderX) + 8, 9);
+    // Left forearm (elbow → hand)
+    ctx.fillRect(Math.min(leftElbowX, leftHandX), leftElbowY, Math.abs(leftHandX - leftElbowX) + 6, 9);
+
+    // Right upper arm
+    const rightElbowX = (rightShoulderX + rightHandX) / 2;
+    const rightElbowY = (shoulderY + handY) / 2 - 4;
+    ctx.fillRect(rightShoulderX, shoulderY - 4, Math.abs(rightElbowX - rightShoulderX) + 8, 9);
+    // Right forearm
+    ctx.fillRect(rightElbowX, rightElbowY, Math.abs(rightHandX - rightElbowX) + 6, 9);
+
+    // Hands — small pixel squares at fingertip of each arm
     ctx.fillStyle = '#4477aa';
-    ctx.fillRect(charCX + bodyW / 2 + 50, bodyTop + 15 + armBob, 10, 12);
-    ctx.fillRect(charCX - bodyW / 2 - 50, bodyTop + 15 - armBob, 10, 12);
+    ctx.fillRect(leftHandX - 2,  handY - 3, 12, 10);
+    ctx.fillRect(rightHandX - 2, handY - 3, 12, 10);
+    // Finger dots (1 active key per hand)
+    ctx.fillStyle = typeCycle > 0 ? '#aaccff' : '#5588aa';
+    ctx.fillRect(leftHandX + 1, handY + 5, 4, 3);
+    ctx.fillStyle = typeCycle > 0 ? '#5588aa' : '#aaccff';
+    ctx.fillRect(rightHandX + 1, handY + 5, 4, 3);
     // Legs (bent for sitting)
     ctx.fillStyle = '#14285a';
     ctx.fillRect(charCX - bodyW / 2, legTop, bodyW / 2 - 1, 20);

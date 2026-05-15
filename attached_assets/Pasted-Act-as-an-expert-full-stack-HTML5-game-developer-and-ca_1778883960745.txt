@@ -1,0 +1,27 @@
+Act as an expert full-stack HTML5 game developer and canvas animator. I need to explicitly fix the character animation logic inside Frame 1 of the opening cutscene in "Prompt or Die" to fix an arm placement bug.
+
+Currently, the character's arms look like they are statically T-posing or rigidly shaking up and down instead of interacting with the computer. Modify the rendering update logic for Frame 1 to implement a realistic, directional pixel-art typing motion.
+
+Follow these exact architectural specifications to fix Frame 1:
+
+---
+
+### ⌨️ FRAME 1: TYPING HANDS & ARM COORDINATE OVERHAUL
+
+1. Eliminate T-Pose Geometry:
+   - Completely remove any static, horizontal extension vectors for the character's arm sprites in Frame 1. 
+   - The shoulder joint anchor points must naturally slope downward and project forward toward the desk space.
+
+2. True Directional Typing Animation Loop:
+   - Left Arm Realignment: The left arm segment must project completely rightward and forward, reaching across the character's torso profile toward the keyboard plane.
+   - Alternating Linear Motion: Replace any generic vertical arm shaking or vibrating behavior. Instead, animate both arms utilizing a high-frequency alternating linear movement running on the horizontal X and Z plane mapping.
+   - Key-Strike Logic: To visually simulate typing, loop the hand and finger coordinates to rapidly shift back and forth by a subtle 3px to 5px range directly toward the keyboard bounds. The left and right hand sprites must alternate fields (Frame A: Left strikes forward while Right retracts 2px; Frame B: Right strikes forward while Left retracts 2px).
+
+3. Anchor and Scaling Constraints:
+   - Ensure the large character sprite (scaled to match the vertical height of the desk asset as requested) maintains its seated floor plane alignment.
+   - The keyboard plane coordinates must serve as the absolute boundary limit for the arm projection vectors, ensuring the hands remain perfectly positioned above the keys throughout the frantic loop.
+
+---
+
+### 🛡️ MECHANICAL SAFETY CHECK
+Ensure that adjusting these local positional vectors and interpolation values for the character's arm elements inside the Frame 1 drawing function does not impact the transition timers, narrative header text loops, or subsequent cutscene frames.
