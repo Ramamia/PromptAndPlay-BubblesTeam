@@ -1,63 +1,110 @@
-/**
- * HUD — manages the DOM overlay elements (round, lives, score, prompt bar).
- */
 export class HUD {
   constructor() {
+    this.$hud     = document.getElementById('hud');
     this.$round   = document.getElementById('round-num');
-    this.$lives   = document.getElementById('lives-num');
-    this.$score   = document.getElementById('score-num');
+    this.$hearts  = document.getElementById('hud-hearts');
+    this.$timer   = document.getElementById('timer-bar');
+    this.$coins   = document.getElementById('coin-num');
     this.$prompt  = document.getElementById('prompt-bar');
     this.$input   = document.getElementById('prompt-input');
     this.$charges = document.getElementById('charges-num');
-    this.$banner  = document.getElementById('status-banner');
-    this._bannerTimeout = null;
+    this.$announce     = document.getElementById('ai-announce');
+    this.$announceMsg  = document.getElementById('ai-msg');
+    this.$announceRules = document.getElementById('ai-rules');
+    this.$result  = document.getElementById('result-screen');
+    this.$verdict = document.getElementById('result-verdict');
+    this.$aiComment = document.getElementById('result-ai-comment');
+    this.$resultCoins = document.getElementById('result-coins');
+    this.$btnShop = document.getElementById('btn-shop');
+    this.$btnNext = document.getElementById('btn-next');
+    this.$progressBar = document.getElementById('result-progress-bar');
+    this.$progressLabel = document.getElementById('result-progress-label');
+    this.$shop    = document.getElementById('shop-screen');
+    this.$shopItems = document.getElementById('shop-items');
+    this.$shopCoins = document.getElementById('shop-coin-num');
+    this.$gameover = document.getElementById('gameover-screen');
+    this.$goScore = document.getElementById('gameover-score');
+    this.$goAi    = document.getElementById('gameover-ai');
+    this.$btnRestart = document.getElementById('btn-restart');
   }
 
-  setRound(n)  { this.$round.textContent  = n; }
-  setLives(n)  { this.$lives.textContent  = n; this.$lives.style.color = n <= 1 ? '#ff2244' : ''; }
-  setScore(n)  { this.$score.textContent  = n; }
-  setCharges(n){ this.$charges.textContent = n; }
+  showHUD() { this.$hud.classList.remove('hidden'); }
+  hideHUD() { this.$hud.classList.add('hidden'); }
+
+  setRound(n)  { this.$round.textContent = n; }
+  setHearts(n) {
+    this.$hearts.textContent = '♥'.repeat(Math.max(0, n)) + '♡'.repeat(Math.max(0, 3 - n));
+  }
+  setCoins(n)  { this.$coins.textContent = n; }
+  setTimer(frac) {
+    this.$timer.style.width = `${Math.max(0, frac * 100).toFixed(1)}%`;
+    const color = frac > 0.4 ? '#00ff88' : frac > 0.2 ? '#ffcc00' : '#ff2244';
+    this.$timer.style.background = color;
+  }
+
+  showAnnounce(msg, rules = []) {
+    this.$announceMsg.textContent = msg;
+    this.$announceRules.innerHTML = rules.map(r => `⚡ ${r}`).join('<br>');
+    this.$announce.classList.remove('hidden');
+  }
+  hideAnnounce() { this.$announce.classList.add('hidden'); }
 
   showPromptBar(charges) {
     this.$prompt.classList.remove('hidden');
-    this.setCharges(charges);
+    this.$charges.textContent = charges;
     this.$input.value = '';
-    this.$input.focus();
+    setTimeout(() => this.$input.focus(), 50);
   }
+  hidePromptBar() { this.$prompt.classList.add('hidden'); this.$input.blur(); }
+  getPrompt() { return this.$input.value.trim().toLowerCase(); }
+  clearPrompt() { this.$input.value = ''; }
+  setCharges(n) { this.$charges.textContent = n; }
 
-  hidePromptBar() {
-    this.$prompt.classList.add('hidden');
-    this.$input.blur();
+  showResult({ won, aiComment, coinsEarned, onShop, onNext }) {
+    this.$verdict.textContent = won ? 'SURVIVED' : 'TERMINATED';
+    this.$verdict.style.color = won ? '#00ff88' : '#ff2244';
+    this.$aiComment.textContent = `"${aiComment}"`;
+    this.$resultCoins.textContent = coinsEarned > 0 ? `+${coinsEarned} 💰` : '';
+    this.$btnShop.onclick = onShop;
+    this.$btnNext.onclick = onNext;
+    this.$progressBar.style.transition = 'none';
+    this.$progressBar.style.width = '0%';
+    this.$result.classList.remove('hidden');
+    // Auto-advance progress bar over 3s
+    setTimeout(() => {
+      this.$progressBar.style.transition = 'width 3s linear';
+      this.$progressBar.style.width = '100%';
+    }, 50);
   }
+  hideResult() { this.$result.classList.add('hidden'); }
 
-  getPromptValue() {
-    return this.$input.value.trim().toLowerCase();
-  }
-
-  clearPromptInput() {
-    this.$input.value = '';
-  }
-
-  /**
-   * Show a banner message for a duration.
-   * @param {string} text
-   * @param {{ duration?: number, type?: 'normal'|'danger'|'warning' }} opts
-   */
-  showBanner(text, { duration = 1800, type = 'normal' } = {}) {
-    if (this._bannerTimeout) clearTimeout(this._bannerTimeout);
-    this.$banner.textContent = text;
-    this.$banner.className = type === 'normal' ? '' : type;
-    this.$banner.classList.remove('hidden');
-
-    if (duration > 0) {
-      this._bannerTimeout = setTimeout(() => {
-        this.$banner.classList.add('hidden');
-      }, duration);
+  showShop(coins, items, onBuy, onLeave) {
+    this.$shopCoins.textContent = coins;
+    this.$shopItems.innerHTML = '';
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.className = 'shop-item';
+      btn.innerHTML = `<span class="item-icon">${item.icon}</span><span class="item-name">${item.name}</span><span class="item-cost">${item.cost} 💰</span>`;
+      btn.disabled = coins < item.cost;
+      btn.onclick = () => onBuy(item);
+      this.$shopItems.appendChild(btn);
     }
+    document.getElementById('btn-leave-shop').onclick = onLeave;
+    this.$shop.classList.remove('hidden');
   }
+  hideShop() { this.$shop.classList.add('hidden'); }
+  updateShopCoins(n) { this.$shopCoins.textContent = n; }
 
-  hideBanner() {
-    if (this._bannerTimeout) clearTimeout(this._bannerTimeout);
-    this.$banner.classList.add('hidden');
+  showGameOver(score, aiTaunt, onRestart) {
+    this.$goScore.textContent = `SCORE: ${score}`;
+    this.$goAi.textContent = `"${aiTaunt}"`;
+    this.$btnRestart.onclick = onRestart;
+    this.$gameover.classList.remove('hidden');
+  }
+  hideGameOver() { this.$gameover.classList.add('hidden'); }
+
+  hideAll() {
+    this.hideHUD(); this.hideAnnounce(); this.hidePromptBar();
+    this.hideResult(); this.hideShop(); this.hideGameOver();
   }
 }

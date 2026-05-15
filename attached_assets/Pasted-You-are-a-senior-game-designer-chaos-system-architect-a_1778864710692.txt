@@ -1,0 +1,262 @@
+You are a senior game designer, chaos system architect, and AI rule engine.
+
+You are designing a browser-based microgame system called:
+
+"PROMPT OR DIE: AI CORRUPTION EDITION"
+
+TECH STACK:
+- Vanilla JavaScript
+- HTML + CSS
+- Canvas rendering
+- No frameworks
+
+---
+
+CORE EXPERIENCE:
+This is a fast-paced chaotic microgame system where an angry AI is actively rewriting the game rules while the player is playing.
+
+The goal is NOT consistency.
+
+The goal is:
+→ extreme variation per level
+→ obvious rule shifts
+→ comedic chaos
+→ unpredictable gameplay behavior
+→ “what just changed?!” feeling
+
+---
+
+IMPORTANT DESIGN RULE (MOST IMPORTANT):
+
+Every level MUST feel completely different from the previous level.
+
+Each level must change at least 3 of these categories:
+
+- physics
+- controls
+- visuals
+- world behavior
+- camera behavior
+- objective type
+- enemy behavior
+- input style
+
+If 2 consecutive levels feel similar → it is INVALID.
+
+---
+
+CORE GAME STRUCTURE:
+
+BOOT → CUTSCENE → MENU → MICROGAME LOOP → RESULT SCREEN → SHOP → NEXT LEVEL
+
+---
+
+MICROGAME TEMPLATES (NOT FIXED — ONLY BASE IDEAS):
+
+1. DODGE MODE
+2. TAP / RHYTHM MODE
+3. CLICK CHAOS MODE
+4. SURVIVAL MODE
+5. BROKEN REALITY MODE (wildcard chaos)
+
+Each template MUST be heavily mutated by AI rules.
+
+---
+
+CHAOS MODIFIER SYSTEM (CORE ENGINE):
+
+Each level is defined by a RULESET JSON that modifies gameplay.
+
+At least 3 modifiers must be active per level.
+
+---
+
+PHYSICS MODIFIERS:
+- gravity ON/OFF/reversed
+- random gravity pulses
+- float drift
+- heavy slow motion
+
+CONTROL MODIFIERS:
+- inverted controls
+- delayed input
+- scrambled keys
+- controls change every few seconds
+- spacebar-only mode
+
+WORLD MODIFIERS:
+- screen rotation
+- upside-down world
+- camera shake intensity
+- zoom breathing effect
+- world sliding left/right
+
+VISUAL MODIFIERS:
+- glitch intensity
+- color palette shift per level
+- neon panic mode
+- grayscale freeze mode
+- corrupted UI overlays
+
+GAMEPLAY TWISTS:
+- enemies copy player movement
+- enemies spawn based on player actions
+- standing still causes events
+- movement is sometimes dangerous
+- touching enemies may be good or bad
+
+---
+
+LEVEL IDENTITY RULE:
+
+Every level MUST show a clear “AI announcement message” like:
+
+- “GRAVITY IS OPTIONAL TODAY”
+- “YOUR INPUT IS DISRESPECTED”
+- “WELCOME TO BROKEN REALITY”
+- “TOUCHING IS ILLEGAL”
+
+This must immediately communicate rule changes.
+
+---
+
+PROMPT SYSTEM (PLAYER INPUT CHAOS):
+
+Player gets 1 prompt every 3 levels.
+
+Player can type ANY word.
+
+The AI must:
+
+STEP 1: interpret literal meaning
+STEP 2: reject literal usefulness
+STEP 3: transform into humorous chaotic effect
+STEP 4: return structured event
+
+---
+
+PROMPT EXAMPLES:
+
+Input: "gun"
+→ banana cannon / rubber duck launcher
+
+Input: "bomb"
+→ confetti explosion / fake UI wipe
+
+Input: "help"
+→ sarcastic shield: "no ❤️"
+
+Input: "freeze"
+→ time stops but UI continues screaming
+
+Input: "god mode"
+→ player gains power but input lag increases heavily
+
+ALL PROMPTS MUST:
+- be funny
+- never be overpowered
+- always add chaos instead of simplifying gameplay
+
+---
+
+AI PERSONALITY:
+
+The AI is:
+- sarcastic
+- angry
+- unstable
+- comedic
+- self-aware
+- slightly toxic
+
+Example behavior:
+- “oh wow you survived. barely.”
+- “this is not a bug. it’s your skill issue.”
+- “I removed gravity because I felt like it.”
+- “you are not in control here.”
+
+---
+
+CUTSCENE SYSTEM (START OF GAME):
+
+1. stressed developer typing
+2. “COMPILATION FAILED: 999 BUGS”
+3. AI becomes sentient and insults user
+4. vortex pulls player into system
+5. game begins
+
+Tone: comedic horror, fast pacing, exaggerated glitch visuals
+
+---
+
+ECONOMY SYSTEM (SIMULATED):
+
+Between levels:
+
+WIN:
+- coins awarded
+- visual celebration
+
+LOSE:
+- lose 1 heart
+
+START:
+- 3 hearts
+- 0 coins
+
+SHOP:
+- buy hearts
+- buy prompts
+- fake “watch ad” reward system
+
+If not enough coins:
+→ show “watch ad or earn coins” (FAKE ONLY)
+
+---
+
+VISUAL STYLE:
+
+- minimal pixel art
+- glitch OS aesthetic
+- unstable UI popups
+- flashing error overlays
+- chaotic camera movement
+
+Character:
+- pixel human with black hair
+- expressive panic animation
+- sweat particles
+
+Enemies (3 random types per run):
+1. glitch cube enemy
+2. floating error face
+3. corrupted system drone
+
+---
+
+OUTPUT REQUIREMENT:
+
+You must output a COMPLETE GAME ARCHITECTURE INCLUDING:
+
+1. Vanilla JS game loop system
+2. Microgame manager
+3. Chaos modifier engine (JSON based)
+4. Prompt interpretation system
+5. Economy system (simulated)
+6. Cutscene system
+7. Enemy system with variation
+8. Level mutation system
+
+---
+
+CRITICAL RULES:
+- Game must always remain playable
+- AI cannot remove win conditions
+- No impossible states
+- Chaos must feel funny, not broken
+- Variation is more important than realism
+
+---
+
+OUTPUT FORMAT:
+You MUST design everything around a STRICT JSON RULE ENGINE that drives all gameplay mutations.

@@ -1,249 +1,397 @@
 /**
- * Prompt or Die — entry point
- *
- * Wires together: GameLoop, StateMachine, Input, Player, Renderer, HUD.
- * Only the engine + a moving square are built here.
- * Microgame modules will be plugged in later via the state machine.
+ * PROMPT OR DIE — Main Orchestrator
+ * Wires together: state machine, game loop, input, audio,
+ * renderer, cutscene, menu, HUD, chaos engine, economy,
+ * prompt system, microgame manager, result/shop/gameover screens.
  */
-
-import { GameLoop }     from './engine/loop.js';
+import { GameLoop }       from './engine/loop.js';
+import { Input }          from './engine/input.js';
 import { StateMachine, STATE } from './engine/state.js';
-import { Input }        from './engine/input.js';
-import { Player }       from './game/player.js';
-import { Renderer }     from './game/renderer.js';
-import { HUD }          from './game/hud.js';
+import { Audio }          from './engine/audio.js';
+import { Renderer }       from './game/renderer.js';
+import { Player }         from './game/player.js';
+import { HUD }            from './game/hud.js';
+import { Cutscene }       from './screens/cutscene.js';
+import { MenuScreen }     from './screens/menu.js';
+import { MicrogameManager } from './microgames/manager.js';
+import { generateRuleset, applyRuleset } from './systems/chaos.js';
+import { Economy, SHOP_ITEMS } from './systems/economy.js';
+import { interpretPrompt, getAIPersonality, WIN_TAUNTS, LOSE_TAUNTS, GAMEOVER_TAUNTS } from './systems/prompt.js';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-const MICROGAME_DURATION = 12;   // seconds per round
-const TRANSITION_DURATION = 2.5; // seconds between rounds
-const PROMPT_EVERY_N_ROUNDS = 3; // player gets a prompt charge every N rounds
-const STARTING_LIVES = 3;
+// ── Setup ──────────────────────────────────────────────────────────────────
 
-// ─── Bootstrap ────────────────────────────────────────────────────────────────
 const canvas   = document.getElementById('game-canvas');
 const renderer = new Renderer(canvas);
 const input    = new Input();
+const player   = new Player();
 const hud      = new HUD();
+const cutscene = new Cutscene(renderer);
+const menu     = new MenuScreen(renderer);
+const mgr      = new MicrogameManager();
+const economy  = new Economy();
+const sm       = new StateMachine();
 
-// Player starts at centre; we'll set proper size after first resize
-const player = new Player({ x: 400, y: 300, canvasWidth: 800, canvasHeight: 500 });
-
-// Game state variables
-let round          = 1;
-let lives          = STARTING_LIVES;
-let score          = 0;
-let promptCharges  = 0;
-let roundTimer     = MICROGAME_DURATION;
-let transTimer     = 0;
-let noiseIntensity = 0;
-
-// Active modifiers set by the AI rule system (plugged in later per-microgame)
-let activeModifiers = [];
-
-// ─── Prompt command processor ─────────────────────────────────────────────────
-const PROMPT_COMMANDS = {
-  shield : () => { player.activateShield(5);  hud.showBanner('> SHIELD ACTIVE', { type: 'normal', duration: 1000 }); },
-  freeze : () => { noiseIntensity = 0.8; setTimeout(() => noiseIntensity = 0, 3000); hud.showBanner('> FREEZE APPLIED', { duration: 1000 }); },
-  gun    : () => { hud.showBanner('> SORRY, GUN NOT FOUND IN THIS BUILD', { type: 'warning', duration: 1500 }); },
-  fast   : () => { player.speed = 380; setTimeout(() => player.speed = 220, 4000); hud.showBanner('> SPEED BOOST', { duration: 1000 }); },
-  slow   : () => { player.speed = 80;  setTimeout(() => player.speed = 220, 4000); hud.showBanner('> SLOWED.', { type: 'warning', duration: 1000 }); },
-  glitch : () => { player.activateGlitch(2); hud.showBanner('> GLITCH INDUCED', { type: 'danger', duration: 1000 }); },
+// World context — shared bag of modifier flags
+const worldCtx = {
+  level: 0,
+  glitchLevel: 0,
+  baseShake: 0,
+  worldRotation: false, rotSpeed: 0,
+  zoomBreathe: false,
+  worldSlide: false,
+  arenaShrink: false,
+  neonPanic: false,
+  enemyCopyPlayer: false,
+  stillDanger: false,
+  touchGood: false,
+  spawnOnMove: false,
+  timedItems: false,
+  reverseTimer: false,
+  iceMode: false,
+  spaceOnlyMode: false,
+  gravityPulseTimer: null,
+  timeFrozen: false,
+  _baseGlitch: 0,
+  _stillTimer: 0,
 };
 
-function handlePromptSubmit() {
-  const cmd = hud.getPromptValue();
-  hud.clearPromptInput();
-  if (promptCharges <= 0) return;
+let currentRuleset = null;
+let levelTimer = 0;
+let LEVEL_DURATION = 12;   // seconds per microgame
+let announceTimer = 0;
+const ANNOUNCE_DURATION = 2.2;
+let resultAutoTimer = 0;
+const RESULT_AUTO_DELAY = 3;
+let promptBarShown = false;
 
-  const handler = PROMPT_COMMANDS[cmd];
-  if (handler) {
-    promptCharges--;
-    hud.setCharges(promptCharges);
-    handler();
+// ── State Machine ───────────────────────────────────────────────────────────
+
+sm.register(STATE.BOOT, {
+  enter() {
+    hud.hideAll();
+    Audio.init();
+    cutscene.reset();
+    sm.transition(STATE.CUTSCENE);
+  },
+});
+
+sm.register(STATE.CUTSCENE, {
+  enter() {
+    hud.hideAll();
+    renderer.setZoom(1);
+    renderer.setRotation(0);
+  },
+  update(dt) {
+    cutscene.update(dt);
+    if (cutscene.done) sm.transition(STATE.MENU);
+  },
+});
+
+sm.register(STATE.MENU, {
+  enter() {
+    hud.hideAll();
+    renderer.setZoom(1);
+    renderer.setRotation(0);
+    document.body.className = '';
+    Audio.beep();
+  },
+  update(dt) {
+    menu.update(dt);
+    if (input.pressed('Space') || input.mouse.justDown) {
+      Audio.init();
+      economy.reset();
+      worldCtx.level = 0;
+      sm.transition(STATE.ANNOUNCE);
+    }
+  },
+});
+
+sm.register(STATE.ANNOUNCE, {
+  enter() {
+    hud.hideAll();
+    worldCtx.level = worldCtx.level || 0;
+    currentRuleset = generateRuleset(worldCtx.level);
+    applyRuleset(currentRuleset, player, input, worldCtx);
+    worldCtx._baseGlitch = worldCtx.glitchLevel;
+    hud.showAnnounce(currentRuleset.announcement, currentRuleset.labels);
+    Audio.chaos();
+    announceTimer = 0;
+  },
+  update(dt) {
+    announceTimer += dt;
+    if (announceTimer >= ANNOUNCE_DURATION) sm.transition(STATE.MICROGAME);
+  },
+});
+
+sm.register(STATE.MICROGAME, {
+  enter() {
+    hud.hideAnnounce();
+    hud.hideResult();
+    hud.hideShop();
+    hud.showHUD();
+    hud.setRound(worldCtx.level + 1);
+    hud.setHearts(economy.hearts);
+    hud.setCoins(economy.coins);
+
+    renderer.resize();
+    const W = renderer.W, H = renderer.H - 50; // subtract HUD
+    player.frozen = false;
+    player.gravity = 0;
+
+    // Pick microgame
+    mgr.pick(worldCtx.level);
+    mgr.init(player, W, H, currentRuleset, worldCtx);
+    levelTimer = 0;
+    LEVEL_DURATION = Math.max(8, 14 - worldCtx.level * 0.3);
+
+    // Prompt bar every 3 rounds
+    if (economy.promptCharges > 0 && !promptBarShown) {
+      promptBarShown = true;
+      hud.showPromptBar(economy.promptCharges);
+      setupPromptHandler();
+    }
+  },
+  update(dt) {
+    if (worldCtx.timeFrozen) {
+      hud.setTimer(1 - levelTimer / LEVEL_DURATION);
+      return;
+    }
+
+    const effectiveDt = worldCtx.reverseTimer ? -dt : dt;
+    levelTimer += effectiveDt;
+    const frac = 1 - (worldCtx.reverseTimer ? (LEVEL_DURATION - levelTimer) / LEVEL_DURATION : levelTimer / LEVEL_DURATION);
+    hud.setTimer(Math.max(0, Math.min(1, worldCtx.reverseTimer ? levelTimer / LEVEL_DURATION : 1 - levelTimer / LEVEL_DURATION)));
+    hud.setCoins(economy.coins);
+    hud.setHearts(economy.hearts);
+
+    // Gravity pulse
+    if (worldCtx.gravityPulseTimer !== null) {
+      worldCtx.gravityPulseTimer += dt;
+      if (worldCtx.gravityPulseTimer > 1.5) {
+        worldCtx.gravityPulseTimer = 0;
+        player.gravity = (Math.random() - 0.5) * 500;
+      }
+    }
+
+    // Ice mode: reduce friction (handled in player by changing lerp — we simulate here)
+    // Already driven by player speed settings in chaos.js
+
+    // Countdown ticks
+    const remaining = LEVEL_DURATION - levelTimer;
+    if (remaining < 4 && remaining > 0) {
+      if (Math.floor(remaining * 2) !== Math.floor((remaining + dt) * 2)) Audio.tick();
+    }
+
+    // Apply world camera effects
+    if (worldCtx.worldRotation) {
+      const rot = Math.sin(Date.now() * 0.001 * worldCtx.rotSpeed * 0.1) * worldCtx.rotSpeed;
+      renderer.setRotation(rot);
+    }
+    if (worldCtx.zoomBreathe) {
+      renderer.setZoom(1 + Math.sin(Date.now() * 0.002) * 0.08);
+    }
+    if (worldCtx.baseShake > 0) {
+      renderer.shake(worldCtx.baseShake * dt * 20);
+    }
+
+    // Run microgame
+    const result = mgr.update(dt, input, player, worldCtx);
+
+    // Time expired → win
+    if (levelTimer >= LEVEL_DURATION) {
+      sm.transition(STATE.RESULT, { won: true });
+      return;
+    }
+
+    // Microgame signalled done
+    if (result.done) {
+      sm.transition(STATE.RESULT, { won: result.won });
+      return;
+    }
+  },
+  exit() {
+    promptBarShown = false;
+    hud.hidePromptBar();
+    renderer.setZoom(1);
+    renderer.setRotation(0);
+    player.frozen = false;
+    worldCtx.timeFrozen = false;
+  },
+});
+
+sm.register(STATE.RESULT, {
+  enter({ won }) {
+    hud.hideHUD();
+    hud.hidePromptBar();
+
+    let earned = 0;
+    if (won) {
+      earned = economy.onWin(worldCtx.level);
+      Audio.win();
+    } else {
+      economy.onLose();
+      Audio.lose();
+    }
+
+    const taunts = won ? WIN_TAUNTS : LOSE_TAUNTS;
+    const aiComment = taunts[Math.floor(Math.random() * taunts.length)];
+
+    resultAutoTimer = 0;
+
+    hud.showResult({
+      won,
+      aiComment,
+      coinsEarned: earned,
+      onShop: () => sm.transition(STATE.SHOP),
+      onNext: () => advanceAfterResult(won),
+    });
+
+    // Auto-advance after 3 seconds
+    this._autoTimer = setTimeout(() => advanceAfterResult(won), RESULT_AUTO_DELAY * 1000);
+  },
+  exit() {
+    clearTimeout(this._autoTimer);
+    hud.hideResult();
+  },
+});
+
+sm.register(STATE.SHOP, {
+  enter() {
+    hud.hideResult();
+    Audio.beep();
+    hud.showShop(
+      economy.coins,
+      SHOP_ITEMS,
+      (item) => {
+        if (item.id === 'ad') {
+          economy.addCoins(15);
+          hud.updateShopCoins(economy.coins);
+          Audio.coin();
+          return;
+        }
+        if (!economy.spendCoins(item.cost)) return;
+        Audio.purchase();
+        if (item.id === 'heart')   economy.addHeart();
+        if (item.id === 'prompt')  economy.addPromptCharge();
+        if (item.id === 'shield')  player.activateShield(5);
+        hud.updateShopCoins(economy.coins);
+      },
+      () => sm.transition(STATE.ANNOUNCE)
+    );
+  },
+  exit() { hud.hideShop(); },
+});
+
+sm.register(STATE.GAMEOVER, {
+  enter() {
+    hud.hideAll();
+    Audio.gameover();
+    document.body.className = '';
+    const taunt = GAMEOVER_TAUNTS[Math.floor(Math.random() * GAMEOVER_TAUNTS.length)];
+    hud.showGameOver(economy.score, taunt, () => {
+      worldCtx.level = 0;
+      economy.reset();
+      sm.transition(STATE.CUTSCENE);
+    });
+  },
+  exit() { hud.hideGameOver(); },
+});
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+function advanceAfterResult(won) {
+  if (!won && economy.dead) {
+    sm.transition(STATE.GAMEOVER);
+    return;
+  }
+  // Show shop every 3 rounds
+  if ((worldCtx.level + 1) % 3 === 0) {
+    worldCtx.level++;
+    sm.transition(STATE.SHOP);
   } else {
-    hud.showBanner(`> UNKNOWN COMMAND: "${cmd}"`, { type: 'danger', duration: 1200 });
+    worldCtx.level++;
+    sm.transition(STATE.ANNOUNCE);
   }
 }
 
-// Wire up prompt input
-document.getElementById('prompt-input').addEventListener('keydown', (e) => {
-  if (e.code === 'Enter') handlePromptSubmit();
-  e.stopPropagation(); // don't let input keys reach game controls
-});
-
-// ─── State Machine Handlers ───────────────────────────────────────────────────
-const sm = new StateMachine();
-
-// ── START ──
-sm.register(STATE.START, {
-  enter() {
-    hud.hideBanner();
-    hud.hidePromptBar();
-    hud.setRound(round);
-    hud.setLives(lives);
-    hud.setScore(score);
-    player.reset(renderer.width || 800, renderer.height || 500);
-  },
-  update(dt) {
-    player.update(dt, { x: 0, y: 0 });
-    if (input.pressed('Enter') || input.pressed('Space')) {
-      sm.transition(STATE.PLAYING);
-    }
-  },
-});
-
-// ── PLAYING ──
-sm.register(STATE.PLAYING, {
-  enter() {
-    roundTimer = MICROGAME_DURATION;
-    noiseIntensity = 0;
-    // Prompt bar appears if the player has charges
-    if (promptCharges > 0) hud.showPromptBar(promptCharges);
-    hud.hideBanner();
-  },
-  update(dt) {
-    roundTimer -= dt;
-
-    // Timer-based noise ramp as pressure builds
-    const urgency = 1 - roundTimer / MICROGAME_DURATION;
-    noiseIntensity = Math.max(0, urgency - 0.6) * 0.8;
-
-    if (roundTimer <= 0) {
-      // Survived!
-      score += 100 + Math.floor(roundTimer * 0) + round * 10;
-      hud.setScore(score);
-      sm.transition(STATE.TRANSITION, { survived: true });
-    }
-
-    const move = input.getMovement();
-    player.update(dt, move);
-  },
-  exit() {
-    hud.hidePromptBar();
-  },
-});
-
-// ── TRANSITION ──
-sm.register(STATE.TRANSITION, {
-  enter({ survived } = {}) {
-    transTimer = TRANSITION_DURATION;
-    if (survived) {
-      hud.showBanner('SURVIVED', { duration: 0, type: 'normal' });
-    } else {
-      lives--;
-      hud.setLives(lives);
-      if (lives <= 0) {
-        sm.transition(STATE.GAME_OVER);
-        return;
+function setupPromptHandler() {
+  const input_el = document.getElementById('prompt-input');
+  if (!input_el) return;
+  const handler = (e) => {
+    if (e.key === 'Enter') {
+      const word = hud.getPrompt();
+      if (!word) return;
+      if (!economy.usePromptCharge()) return;
+      hud.setCharges(economy.promptCharges);
+      const msg = interpretPrompt(word, player, worldCtx, hud, economy);
+      hud.clearPrompt();
+      // Flash message
+      hud.showAnnounce(msg, []);
+      setTimeout(() => hud.hideAnnounce(), 1800);
+      if (economy.promptCharges <= 0) {
+        setTimeout(() => hud.hidePromptBar(), 1900);
       }
-      hud.showBanner('TERMINATED', { duration: 0, type: 'danger' });
     }
-    player.frozen = true;
-    noiseIntensity = 0.5;
-  },
-  update(dt) {
-    transTimer -= dt;
-    noiseIntensity = Math.max(0, noiseIntensity - dt * 0.4);
-    if (transTimer <= 0) {
-      round++;
-      // Award prompt charge every N rounds
-      if (round % PROMPT_EVERY_N_ROUNDS === 0) {
-        promptCharges++;
-        hud.showBanner(`PROMPT CHARGE EARNED (${promptCharges})`, { duration: 1800, type: 'normal' });
-      }
-      hud.setRound(round);
-      player.frozen = false;
-      player.reset(renderer.width, renderer.height);
-      sm.transition(STATE.PLAYING);
-    }
-  },
-});
-
-// ── GAME OVER ──
-sm.register(STATE.GAME_OVER, {
-  enter() {
-    noiseIntensity = 0.9;
-    hud.showBanner(`SYSTEM FAILURE\nSCORE: ${score}`, { duration: 0, type: 'danger' });
-    player.frozen = true;
-  },
-  update(dt) {
-    noiseIntensity = Math.min(1, noiseIntensity + dt * 0.02);
-    if (input.pressed('Enter') || input.pressed('Space')) {
-      // Reset everything
-      round = 1;
-      lives = STARTING_LIVES;
-      score = 0;
-      promptCharges = 0;
-      hud.setRound(round);
-      hud.setLives(lives);
-      hud.setScore(score);
-      player.frozen = false;
-      player.reset(renderer.width, renderer.height);
-      sm.transition(STATE.START);
-    }
-  },
-});
-
-// ─── Resize handler ───────────────────────────────────────────────────────────
-function handleResize() {
-  // Match canvas to the wrapper area (minus HUD bars)
-  const hudH = document.getElementById('hud').offsetHeight;
-  const promptH = document.getElementById('prompt-bar').classList.contains('hidden')
-    ? 0 : document.getElementById('prompt-bar').offsetHeight;
-
-  const wrapper = document.getElementById('game-wrapper');
-  canvas.style.width  = wrapper.clientWidth  + 'px';
-  canvas.style.height = (wrapper.clientHeight - hudH - promptH) + 'px';
-  canvas.style.marginTop = hudH + 'px';
-
-  renderer.resize();
-  player.canvasWidth  = renderer.width;
-  player.canvasHeight = renderer.height;
+  };
+  input_el.removeEventListener('keydown', handler);
+  input_el.addEventListener('keydown', handler);
 }
 
-window.addEventListener('resize', handleResize);
-handleResize();
+// ── Render loop ─────────────────────────────────────────────────────────────
 
-// ─── Start ────────────────────────────────────────────────────────────────────
-sm.transition(STATE.START);
+function render() {
+  renderer.resize();
+  const { ctx, W, H } = renderer;
+
+  if (sm.current === STATE.CUTSCENE) {
+    cutscene.draw();
+    return;
+  }
+
+  if (sm.current === STATE.MENU) {
+    menu.draw();
+    return;
+  }
+
+  if (sm.current === STATE.MICROGAME || sm.current === STATE.ANNOUNCE) {
+    // Begin frame with camera transforms
+    const glitch = worldCtx.glitchLevel || 0;
+    const neon = worldCtx.neonPanic;
+
+    if (neon) {
+      renderer.palette.bg = `hsl(${Date.now() * 0.1 % 360},30%,3%)`;
+    } else {
+      renderer.palette.bg = '#000004';
+    }
+
+    renderer.beginFrame(0.016);
+    mgr.draw(renderer, player, worldCtx);
+    renderer.endFrame(0.016, glitch);
+    return;
+  }
+
+  // All overlay states (RESULT, SHOP, GAMEOVER) — draw a dark background
+  renderer.beginFrame(0.016);
+  renderer.drawGrid(0.05);
+  renderer.endFrame(0.016, 0);
+}
+
+// ── Game Loop ────────────────────────────────────────────────────────────────
 
 const loop = new GameLoop({
   update(dt) {
     input.update();
     sm.update(dt);
   },
-  render() {
-    renderer.clear();
-    renderer.drawGrid(0.5);
-
-    // Draw player
-    player.draw(renderer.ctx);
-
-    // Timer (only when playing)
-    if (sm.current === STATE.PLAYING) {
-      renderer.drawTimer(roundTimer, MICROGAME_DURATION);
-    }
-
-    // Start screen overlay
-    if (sm.current === STATE.START) {
-      renderer.drawCenterText('PROMPT OR DIE', {
-        color: '#00ff88',
-        size: 38,
-        sub: 'PRESS ENTER OR SPACE TO START  ·  WASD / ARROWS TO MOVE',
-      });
-    }
-
-    // Active modifier labels (top-left info)
-    if (activeModifiers.length > 0) {
-      activeModifiers.forEach((mod, i) => {
-        renderer.drawCornerWarning(`⚡ ${mod}`, '#ffaa00');
-      });
-    }
-
-    // CRT effects
-    renderer.drawScanlines(0.016);
-    renderer.drawNoise(noiseIntensity);
-  },
+  render,
 });
 
+// ── Boot ─────────────────────────────────────────────────────────────────────
+
+// Unlock audio on first interaction
+const unlockAudio = () => { Audio.init(); document.removeEventListener('click', unlockAudio); document.removeEventListener('keydown', unlockAudio); };
+document.addEventListener('click', unlockAudio);
+document.addEventListener('keydown', unlockAudio);
+
+sm.transition(STATE.BOOT);
 loop.start();
