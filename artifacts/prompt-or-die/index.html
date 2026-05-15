@@ -25,9 +25,18 @@
         </div>
       </div>
 
-      <!-- AI Rule Announcement (shown at level start) -->
+      <!-- Level popup (DODGE THE BLOCKS! etc.) -->
+      <div id="level-popup" class="hidden">
+        <div id="level-popup-text"></div>
+        <div id="level-popup-sub"></div>
+      </div>
+
+      <!-- Prompt available indicator -->
+      <div id="prompt-indicator" class="hidden">⌨ PROMPT ACTIVE — TYPE BELOW TO HACK REALITY</div>
+
+      <!-- AI Rule Announcement (shown between levels) -->
       <div id="ai-announce" class="hidden">
-        <div id="ai-tag">[ AI SYSTEM ]</div>
+        <div id="ai-tag">[ AI SYSTEM — CHAOS BRIEFING ]</div>
         <div id="ai-msg"></div>
         <div id="ai-rules"></div>
       </div>
@@ -42,7 +51,9 @@
           <button id="btn-next" class="btn-primary">NEXT LEVEL →</button>
         </div>
         <div id="result-progress-wrap">
-          <div id="result-progress-bar"></div>
+          <div id="result-progress-bar-outer">
+            <div id="result-progress-bar"></div>
+          </div>
           <span id="result-progress-label">auto-advancing in 3s…</span>
         </div>
       </div>
@@ -59,7 +70,7 @@
       <!-- Prompt bar (appears every 3 rounds) -->
       <div id="prompt-bar" class="hidden">
         <span id="prompt-label">&gt; PROMPT_</span>
-        <input id="prompt-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="type anything…" />
+        <input id="prompt-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="type a word and press ENTER…" />
         <span id="prompt-charges-label">CHARGES: <b id="charges-num">1</b></span>
       </div>
 
@@ -69,6 +80,22 @@
         <div id="gameover-score"></div>
         <div id="gameover-ai"></div>
         <button id="btn-restart" class="btn-danger">REBOOT SYSTEM</button>
+      </div>
+
+      <!-- Rewarded Ad Modal -->
+      <div id="ad-modal" class="hidden">
+        <div id="ad-frame">
+          <div id="ad-label">ADVERTISEMENT</div>
+          <div id="ad-content">
+            <div id="ad-brand">NEURAL BOOST™</div>
+            <div id="ad-tagline">Upgrade your cognitive processing unit today.<br>Used by 9 out of 10 AI overlords.</div>
+            <div id="ad-fake-bar"><div id="ad-fake-bar-fill"></div></div>
+          </div>
+          <div id="ad-countdown">Ad ends in <span id="ad-timer">5</span>s</div>
+          <button id="ad-skip-btn">✓ CLOSE AD &amp; COLLECT REWARD</button>
+        </div>
+        <div id="ad-reward-msg">🎁 REWARD: +15 💰</div>
+        <button id="ad-dismiss-btn" class="btn-primary hidden">AWESOME, CONTINUE</button>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>
