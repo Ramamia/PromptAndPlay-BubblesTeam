@@ -5,6 +5,7 @@
 
 let ctx = null;
 let masterGain = null;
+let _menuDroneNodes = null;
 
 function getCtx() {
   if (!ctx) {
@@ -35,7 +36,7 @@ function playTone({ freq = 440, type = 'square', duration = 0.12, vol = 0.3, att
 
 function playNoise({ duration = 0.1, vol = 0.2, lowFreq = 20, highFreq = 1000 } = {}) {
   const ac = getCtx();
-  const bufSize = ac.sampleRate * duration;
+  const bufSize = Math.ceil(ac.sampleRate * duration);
   const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
@@ -70,7 +71,7 @@ export const Audio = {
     playTone({ freq: 150, type: 'sawtooth', duration: 0.15, vol: 0.3 });
   },
 
-  // Coin collected / level win
+  // Coin collected
   coin() {
     [0,1,2].forEach(i => playTone({ freq: 660 + i*220, type: 'sine', duration: 0.1, vol: 0.25, attack: 0.01 }));
   },
@@ -106,11 +107,55 @@ export const Audio = {
 
   // Whip crack (cutscene)
   whip() {
-    playNoise({ duration: 0.05, vol: 0.7, lowFreq: 800, highFreq: 4000 });
-    setTimeout(() => playNoise({ duration: 0.15, vol: 0.3, lowFreq: 200, highFreq: 800 }), 50);
+    playNoise({ duration: 0.05, vol: 0.8, lowFreq: 1200, highFreq: 6000 });
+    setTimeout(() => playNoise({ duration: 0.18, vol: 0.4, lowFreq: 300, highFreq: 1200 }), 55);
   },
 
-  // Portal whoosh (cutscene)
+  // Glass shatter (cutscene frame 2)
+  glassShatter() {
+    // High-freq burst simulating tinkling glass
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        playNoise({ duration: 0.08 + Math.random() * 0.1, vol: 0.3 + Math.random() * 0.2, lowFreq: 2000 + Math.random() * 4000, highFreq: 8000 });
+        playTone({ freq: 1800 + Math.random() * 1200, type: 'sine', duration: 0.06, vol: 0.12 });
+      }, i * 40);
+    }
+  },
+
+  // 8-bit data glitch (cutscene frame 3)
+  dataGlitch() {
+    const freqs = [220, 440, 880, 165, 330, 660, 1320];
+    for (let i = 0; i < 14; i++) {
+      setTimeout(() => {
+        const f = freqs[Math.floor(Math.random() * freqs.length)];
+        playTone({ freq: f, type: 'square', duration: 0.04 + Math.random() * 0.06, vol: 0.18 });
+      }, i * 60 + Math.random() * 30);
+    }
+  },
+
+  // Rising wind tunnel + crash (cutscene frame 4)
+  windTunnel() {
+    const ac = getCtx();
+    // Rising whoosh
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(40, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1200, ac.currentTime + 3.5);
+    gain.gain.setValueAtTime(0, ac.currentTime);
+    gain.gain.linearRampToValueAtTime(0.4, ac.currentTime + 0.5);
+    gain.gain.linearRampToValueAtTime(0.55, ac.currentTime + 3.0);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 4.0);
+    osc.connect(gain); gain.connect(masterGain);
+    osc.start(); osc.stop(ac.currentTime + 4.1);
+    // System crash at the end
+    setTimeout(() => {
+      playNoise({ duration: 0.4, vol: 0.6, lowFreq: 40, highFreq: 400 });
+      playTone({ freq: 80, type: 'sawtooth', duration: 0.5, vol: 0.4 });
+    }, 3600);
+  },
+
+  // Portal whoosh (legacy)
   whoosh() {
     const ac = getCtx();
     const osc = ac.createOscillator();
@@ -148,6 +193,61 @@ export const Audio = {
 
   // Countdown tick
   tick() { playTone({ freq: 1100, type: 'square', duration: 0.05, vol: 0.15 }); },
+
+  // Continuous ambient retro drone for title screen
+  menuDrone() {
+    if (_menuDroneNodes) return;
+    const ac = getCtx();
+    const osc  = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const lfo  = ac.createOscillator();
+    const filter = ac.createBiquadFilter();
+    const gainNode = ac.createGain();
+    const lfoGain  = ac.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.value = 65;
+    osc2.type = 'triangle';
+    osc2.frequency.value = 65.5;  // slight detune for richness
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 500;
+    filter.Q.value = 3;
+
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.25;  // very slow LFO
+    lfoGain.gain.value = 180;    // sweep filter cutoff
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+
+    gainNode.gain.value = 0;
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(masterGain);
+
+    lfo.start();
+    osc.start();
+    osc2.start();
+
+    // Fade in
+    gainNode.gain.linearRampToValueAtTime(0.18, ac.currentTime + 1.5);
+
+    _menuDroneNodes = { osc, osc2, lfo, gainNode };
+  },
+
+  stopMenuDrone() {
+    if (!_menuDroneNodes) return;
+    const ac = getCtx();
+    _menuDroneNodes.gainNode.gain.cancelScheduledValues(ac.currentTime);
+    _menuDroneNodes.gainNode.gain.setValueAtTime(_menuDroneNodes.gainNode.gain.value, ac.currentTime);
+    _menuDroneNodes.gainNode.gain.linearRampToValueAtTime(0, ac.currentTime + 0.6);
+    const nodes = _menuDroneNodes;
+    _menuDroneNodes = null;
+    setTimeout(() => {
+      try { nodes.osc.stop(); nodes.osc2.stop(); nodes.lfo.stop(); } catch(e) {}
+    }, 700);
+  },
 
   setVolume(v) {
     if (masterGain) masterGain.gain.value = Math.max(0, Math.min(1, v));

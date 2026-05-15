@@ -11,6 +11,9 @@
     <div id="game-wrapper">
       <canvas id="game-canvas"></canvas>
 
+      <!-- Pause button (top-right, shown only during microgame) -->
+      <button id="pause-btn" class="hidden" title="Pause (ESC)">⏸</button>
+
       <!-- HUD overlay (visible during microgame) -->
       <div id="hud" class="hidden">
         <div id="hud-left">
@@ -23,6 +26,12 @@
         <div id="hud-right">
           <span id="hud-coins">💰 <b id="coin-num">0</b></span>
         </div>
+      </div>
+
+      <!-- Pause overlay -->
+      <div id="pause-overlay" class="hidden">
+        <div id="pause-title">⏸ SYSTEM FREEZE</div>
+        <div id="pause-sub">PRESS ESC TO RESUME</div>
       </div>
 
       <!-- AI Rule Announcement (shown at level start) -->
@@ -49,6 +58,10 @@
 
       <!-- Shop overlay -->
       <div id="shop-screen" class="hidden">
+        <div id="shop-resources">
+          <span id="shop-resource-hearts">❤️ HEARTS: <b id="shop-hearts-num">3</b></span>
+          <span id="shop-resource-prompts">💬 PROMPTS: <b id="shop-prompts-num">0</b></span>
+        </div>
         <div id="shop-title">[ CORRUPT SHOP ]</div>
         <div id="shop-ai">"buy something. or don't. i don't care."</div>
         <div id="shop-items"></div>

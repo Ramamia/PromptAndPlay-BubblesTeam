@@ -1,12 +1,30 @@
+import { Audio } from '../engine/audio.js';
+
 export class MenuScreen {
   constructor(renderer) {
     this.r = renderer;
     this._t = 0;
+    this._droneStarted = false;
     this._particles = Array.from({ length: 25 }, () => ({
       x: Math.random() * 800, y: Math.random() * 500,
       vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30,
       size: 1 + Math.random() * 2, col: `hsl(${Math.random() * 60 + 120},100%,60%)`,
     }));
+  }
+
+  enter() {
+    this._t = 0;
+    this._droneStarted = false;
+    // Slight delay before starting drone so AudioContext is unlocked
+    setTimeout(() => {
+      Audio.menuDrone();
+      this._droneStarted = true;
+    }, 300);
+  }
+
+  exit() {
+    Audio.stopMenuDrone();
+    this._droneStarted = false;
   }
 
   update(dt) { this._t += dt; }
@@ -43,25 +61,34 @@ export class MenuScreen {
     ctx.shadowBlur = 0;
     ctx.restore();
 
-    // Tagline
+    // Tagline — 40% larger than original (13px → 18px)
     ctx.textAlign = 'center';
-    ctx.font = '13px Share Tech Mono';
-    ctx.fillStyle = 'rgba(0,255,136,0.6)';
-    ctx.fillText('an angry AI is rewriting the game rules while you play', W / 2, H / 2 - 20);
+    ctx.font = '18px Share Tech Mono';
+    ctx.fillStyle = 'rgba(0,255,136,0.75)';
+    ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 8;
+    ctx.fillText('an angry AI is rewriting the game rules while you play', W / 2, H / 2 - 18);
+    ctx.shadowBlur = 0;
 
     // Blinking START
     if (Math.floor(this._t * 2) % 2 === 0) {
       ctx.font = '14px Orbitron';
       ctx.fillStyle = '#fff';
       ctx.shadowColor = '#00ccff'; ctx.shadowBlur = 14;
-      ctx.fillText('PRESS SPACE OR CLICK TO START', W / 2, H / 2 + 28);
+      ctx.fillText('PRESS SPACE OR CLICK TO START', W / 2, H / 2 + 30);
       ctx.shadowBlur = 0;
     }
 
-    // Controls
+    // Controls — 50% larger (11px → 17px), bright #00ffcc
+    ctx.font = '17px Share Tech Mono';
+    ctx.fillStyle = '#00ffcc';
+    ctx.shadowColor = '#00ffcc'; ctx.shadowBlur = 6;
+    ctx.fillText('WASD / ARROWS = MOVE  ·  TYPE PROMPTS EVERY 3 ROUNDS TO CHEAT (badly)', W / 2, H / 2 + 72);
+    ctx.shadowBlur = 0;
+
+    // ESC hint
     ctx.font = '11px Share Tech Mono';
-    ctx.fillStyle = 'rgba(200,255,212,0.4)';
-    ctx.fillText('WASD / ARROWS = MOVE  ·  TYPE PROMPTS EVERY 3 ROUNDS TO CHEAT (badly)', W / 2, H / 2 + 65);
+    ctx.fillStyle = 'rgba(0,255,204,0.4)';
+    ctx.fillText('ESC = PAUSE DURING LEVELS', W / 2, H / 2 + 96);
 
     // Bottom credit
     ctx.font = '10px Share Tech Mono';

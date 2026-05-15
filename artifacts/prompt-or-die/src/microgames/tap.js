@@ -23,21 +23,30 @@ export class TapMicrogame {
     this._hitsNeeded = 6 + Math.floor((worldCtx.level || 0) * 0.5);
     this._maxMisses = 3;
     this._pulseT = 0;
-    player.frozen = true; // player can't move in tap mode
+    player.frozen = true;
+  }
+
+  _canvasCoords(mx, my) {
+    const canvas = document.getElementById('game-canvas');
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width / this.W;
+    const scaleY = rect.height / this.H;
+    return {
+      cx: (mx - rect.left) / scaleX,
+      cy: (my - rect.top) / scaleY,
+    };
   }
 
   update(dt, input, player, worldCtx) {
     if (worldCtx.timeFrozen) return { done: false };
     this._pulseT += dt;
 
-    // Spawn targets
     this._spawnTimer += dt;
     if (this._spawnTimer >= this._spawnInterval) {
       this._spawnTimer = 0;
       this._spawnTarget(worldCtx);
     }
 
-    // Update target lifetimes
     for (const t of this.targets) {
       t.life -= dt;
       if (t.life <= 0 && !t.hit) {
@@ -49,23 +58,23 @@ export class TapMicrogame {
     }
     this.targets = this.targets.filter(t => !t.dead);
 
-    // Click detection
+    // Click detection using canvas-relative coordinates (accurate regardless of scaling)
     if (input.mouse.justDown) {
-      const mx = input.mouse.x, my = input.mouse.y;
+      const { cx: mx, cy: my } = this._canvasCoords(input.mouse.x, input.mouse.y);
       let hitAny = false;
       for (const t of this.targets) {
-        const dist = Math.hypot(mx - t.screenX, my - t.screenY);
+        const dist = Math.hypot(mx - t.x, my - t.y);
         if (dist <= t.r && !t.hit) {
           t.hit = true; t.dead = true; hitAny = true;
           this._hits++;
           Audio.coin();
+          // Must hit ALL hitsNeeded — no premature win
           if (this._hits >= this._hitsNeeded) return { done: true, won: true };
           break;
         }
       }
-      if (!hitAny) {
-        // Missed click on empty space counts as a miss
-      }
+      // Miss on empty space — no penalty (intentional design)
+      void hitAny;
     }
 
     return { done: false };
@@ -74,28 +83,15 @@ export class TapMicrogame {
   _spawnTarget(worldCtx) {
     const margin = 60;
     const W = this.W, H = this.H;
-    // canvas vs screen coords: we spawn at canvas coords, then project to screen
-    // Since we draw on canvas, we need canvas coords. Mouse is in screen coords.
-    // We'll store both canvas + screen position
-    const cx = margin + Math.random() * (W - margin * 2);
-    const cy = 80 + Math.random() * (H - margin * 2 - 60);
+    const x = margin + Math.random() * (W - margin * 2);
+    const y = 80 + Math.random() * (H - margin * 2 - 60);
     const maxLife = 1.5 + Math.random() * 0.8;
     const r = 24 + Math.random() * 16;
-
-    // Neon panic: random colors
     const hue = worldCtx.neonPanic ? Math.random() * 360 : (120 + Math.random() * 60);
     const col = `hsl(${hue},100%,55%)`;
 
-    // Map canvas coords to screen coords for mouse hit test
-    const canvas = document.getElementById('game-canvas');
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = rect.width / W, scaleY = rect.height / H;
-
     this.targets.push({
-      x: cx, y: cy,
-      screenX: rect.left + cx * scaleX,
-      screenY: rect.top + cy * scaleY,
-      r, maxLife, life: maxLife,
+      x, y, r, maxLife, life: maxLife,
       hit: false, dead: false, col,
       isFake: worldCtx.touchGood && Math.random() < 0.2,
     });
@@ -109,7 +105,6 @@ export class TapMicrogame {
       const frac = t.life / t.maxLife;
       const pulse = 1 + Math.sin(this._pulseT * 6) * 0.05;
 
-      // Shrinking ring (timer)
       ctx.strokeStyle = t.isFake ? '#ff2244' : t.col;
       ctx.lineWidth = 3;
       ctx.globalAlpha = 0.25;
@@ -118,7 +113,6 @@ export class TapMicrogame {
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // Main circle
       ctx.shadowColor = t.col; ctx.shadowBlur = 14;
       ctx.fillStyle = t.isFake ? 'rgba(255,34,68,0.2)' : `rgba(0,200,100,0.15)`;
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r * pulse, 0, Math.PI * 2); ctx.fill();
@@ -126,7 +120,6 @@ export class TapMicrogame {
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r * pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Inner icon
       ctx.font = '14px Share Tech Mono';
       ctx.fillStyle = t.isFake ? '#ff2244' : '#fff';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -135,12 +128,12 @@ export class TapMicrogame {
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
     // Progress
-    renderer.drawText(`HITS: ${this._hits}/${this._hitsNeeded}`, W / 2, H - 40, { color: '#00ff88', size: 14, align: 'center', glow: 8 });
-    renderer.drawText(`MISSES: ${this._misses}/${this._maxMisses}`, W / 2, H - 20, { color: this._misses > 0 ? '#ff2244' : 'rgba(200,255,212,0.35)', size: 11, align: 'center' });
+    renderer.drawText(`HITS: ${this._hits}/${this._hitsNeeded}`, W / 2, H - 40, { color: '#00ff88', size: 16, align: 'center', glow: 8 });
+    renderer.drawText(`MISSES LEFT: ${this._maxMisses - this._misses}`, W / 2, H - 20,
+      { color: this._misses > 0 ? '#ff2244' : 'rgba(200,255,212,0.5)', size: 13, align: 'center' });
 
-    // Instruction
-    if (this._hits === 0 && this._misses === 0) {
-      renderer.drawText('CLICK THE TARGETS', W / 2, H / 2 - 60, { color: 'rgba(0,255,136,0.5)', size: 13, align: 'center' });
-    }
+    // Objective — 35% larger, bright cyan
+    renderer.drawText(`CLICK ALL ${this._hitsNeeded} TARGETS — ${this._maxMisses} MISSES = FAIL`, W / 2, 44,
+      { color: '#00ffcc', size: 16, align: 'center', glow: 7 });
   }
 }

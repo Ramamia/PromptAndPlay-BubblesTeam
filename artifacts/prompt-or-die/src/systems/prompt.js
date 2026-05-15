@@ -19,7 +19,6 @@ const AI_PERSONALITIES = [
 ];
 
 const PROMPT_EFFECTS = {
-  // Specific known words
   gun:      { msg: '> BANANA CANNON EQUIPPED (not a gun)', effect: 'banana_cannon' },
   bomb:     { msg: '> CONFETTI DETONATED. ur welcome', effect: 'confetti' },
   help:     { msg: '> no ❤️  (shield anyway, you\'re desperate)', effect: 'shield' },
@@ -44,11 +43,9 @@ const PROMPT_EFFECTS = {
   tiny:     { msg: '> you are now slower. much smaller brain energy.', effect: 'slow' },
 };
 
-// Effects that get applied to the game state
 export const EFFECT_HANDLERS = {
   banana_cannon: (player, ctx, hud) => {
-    // Fire confetti blobs that bounce around and confuse
-    ctx.bananaProjectiles = Array.from({ length: 8 }, (_, i) => ({
+    ctx.bananaProjectiles = Array.from({ length: 8 }, () => ({
       x: player.x, y: player.y,
       vx: (Math.random() - 0.5) * 300,
       vy: (Math.random() - 0.5) * 300,
@@ -74,9 +71,9 @@ export const EFFECT_HANDLERS = {
     setTimeout(() => { ctx.timeFrozen = false; ctx.glitchLevel = ctx._baseGlitch || 0; }, 3000);
     Audio.chaos();
   },
-  god_mode: (player, _ctx) => {
+  god_mode: (player) => {
     player.activateInvincible(5);
-    player.speed = 50;   // punishment: barely move
+    player.speed = 50;
     setTimeout(() => { player.speed = 220; }, 5000);
     Audio.chaos();
   },
@@ -98,15 +95,13 @@ export const EFFECT_HANDLERS = {
 };
 
 export function interpretPrompt(word, player, ctx, hud, economy) {
-  Audio.init(); // ensure context running
+  Audio.init();
   const def = PROMPT_EFFECTS[word] || {
     msg: `> "${word}" detected. chaos multiplied. you asked for it.`,
     effect: ['confetti','fast','slow','banana_cannon','chaos_wave'][Math.floor(Math.random() * 5)],
   };
-
   const handler = EFFECT_HANDLERS[def.effect];
   if (handler) handler(player, ctx, hud, economy);
-
   return def.msg;
 }
 
@@ -118,19 +113,39 @@ export const WIN_TAUNTS = [
   '"oh wow you survived. barely."',
   '"you got lucky. i\'ll fix that next round."',
   '"nice. pathetic, but nice."',
-  '"this is not a bug. i just let you win. this time."',
-  '"congratulations. here\'s some coins you don\'t deserve."',
+  '"i just let you win. this time."',
+  '"congratulations. here\'s coins you don\'t deserve."',
+  '"that was almost impressive. almost."',
+  '"you survived. i\'m choosing to be annoyed."',
+  '"fine. you win this one. don\'t get used to it."',
+  '"error: player should not have won. investigating."',
+  '"i\'ll make the next one worse. consider this a warning."',
+  '"you passed. i\'ll pretend i didn\'t notice."',
+  '"technically a win. morally? debatable."',
 ];
+
 export const LOSE_TAUNTS = [
   '"this is not a bug. it\'s your skill issue."',
   '"i expected that. did you?"',
   '"maybe try moving? or not. doesn\'t matter."',
   '"you died. i\'m not sorry."',
   '"heart removed. because. that\'s why."',
+  '"was that supposed to be a strategy?"',
+  '"i\'ve seen better play from a null pointer."',
+  '"TERMINATED. duration: embarrassing."',
+  '"you had one job. one. job."',
+  '"SKILL_MISSING error confirmed again."',
+  '"the physics did exactly what they were supposed to do."',
+  '"i didn\'t even need to cheat that time."',
 ];
+
 export const GAMEOVER_TAUNTS = [
   '"system failure. user failure. same thing."',
   '"you ran out of hearts. i have no heart. we\'re different."',
   '"PROCESS TERMINATED. reason: incompetence."',
   '"reboot and try again. or don\'t. i don\'t care."',
+  '"all hearts depleted. even i\'m a little impressed by that."',
+  '"FATAL ERROR: player.skill = 0."',
+  '"game over. i\'ve already moved on."',
+  '"you fought valiantly. no you didn\'t."',
 ];

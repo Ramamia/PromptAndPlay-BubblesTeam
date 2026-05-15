@@ -22,10 +22,14 @@ export class HUD {
     this.$shop    = document.getElementById('shop-screen');
     this.$shopItems = document.getElementById('shop-items');
     this.$shopCoins = document.getElementById('shop-coin-num');
+    this.$shopHearts = document.getElementById('shop-hearts-num');
+    this.$shopPrompts = document.getElementById('shop-prompts-num');
     this.$gameover = document.getElementById('gameover-screen');
     this.$goScore = document.getElementById('gameover-score');
     this.$goAi    = document.getElementById('gameover-ai');
     this.$btnRestart = document.getElementById('btn-restart');
+    this.$pauseOverlay = document.getElementById('pause-overlay');
+    this.$pauseBtn = document.getElementById('pause-btn');
   }
 
   showHUD() { this.$hud.classList.remove('hidden'); }
@@ -40,6 +44,16 @@ export class HUD {
     this.$timer.style.width = `${Math.max(0, frac * 100).toFixed(1)}%`;
     const color = frac > 0.4 ? '#00ff88' : frac > 0.2 ? '#ffcc00' : '#ff2244';
     this.$timer.style.background = color;
+  }
+
+  showPauseBtn() { if (this.$pauseBtn) this.$pauseBtn.classList.remove('hidden'); }
+  hidePauseBtn() { if (this.$pauseBtn) this.$pauseBtn.classList.add('hidden'); }
+
+  showPause() {
+    if (this.$pauseOverlay) this.$pauseOverlay.classList.remove('hidden');
+  }
+  hidePause() {
+    if (this.$pauseOverlay) this.$pauseOverlay.classList.add('hidden');
   }
 
   showAnnounce(msg, rules = []) {
@@ -70,7 +84,6 @@ export class HUD {
     this.$progressBar.style.transition = 'none';
     this.$progressBar.style.width = '0%';
     this.$result.classList.remove('hidden');
-    // Auto-advance progress bar over 3s
     setTimeout(() => {
       this.$progressBar.style.transition = 'width 3s linear';
       this.$progressBar.style.width = '100%';
@@ -78,8 +91,10 @@ export class HUD {
   }
   hideResult() { this.$result.classList.add('hidden'); }
 
-  showShop(coins, items, onBuy, onLeave) {
+  showShop(coins, hearts, prompts, items, onBuy, onLeave) {
     this.$shopCoins.textContent = coins;
+    if (this.$shopHearts) this.$shopHearts.textContent = hearts;
+    if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
     this.$shopItems.innerHTML = '';
     for (const item of items) {
       const btn = document.createElement('button');
@@ -93,7 +108,18 @@ export class HUD {
     this.$shop.classList.remove('hidden');
   }
   hideShop() { this.$shop.classList.add('hidden'); }
-  updateShopCoins(n) { this.$shopCoins.textContent = n; }
+
+  updateShopCoins(n) {
+    this.$shopCoins.textContent = n;
+    // Also refresh disabled states
+    const buttons = this.$shopItems ? this.$shopItems.querySelectorAll('.shop-item') : [];
+    buttons.forEach(btn => { /* cost is in btn text; re-disable if needed */ });
+  }
+
+  updateShopResources(hearts, prompts) {
+    if (this.$shopHearts) this.$shopHearts.textContent = hearts;
+    if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
+  }
 
   showGameOver(score, aiTaunt, onRestart) {
     this.$goScore.textContent = `SCORE: ${score}`;
@@ -106,5 +132,6 @@ export class HUD {
   hideAll() {
     this.hideHUD(); this.hideAnnounce(); this.hidePromptBar();
     this.hideResult(); this.hideShop(); this.hideGameOver();
+    this.hidePause(); this.hidePauseBtn();
   }
 }

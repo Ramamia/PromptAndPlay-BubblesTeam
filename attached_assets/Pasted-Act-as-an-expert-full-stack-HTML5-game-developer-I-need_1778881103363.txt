@@ -1,0 +1,59 @@
+Act as an expert full-stack HTML5 game developer. I need to overhaul and polish the existing game loop, cutscenes, states, and specific microgame logic in my project "Prompt or Die". 
+
+Implement the following detailed tasks systematically, ensuring that NO existing features crash, that the 60fps canvas loop remains perfectly fluid, and that procedural audio contexts do not cross-contaminate.
+
+---
+
+### 🛠️ TASK 1: THE TITLE SCREEN OVERHAUL & PAUSE SYSTEM
+Modify the start menu state and add an explicit level-interruption state.
+
+1. Title Font Scaler: Increase the font size of the subtitle "an angry AI is rewriting the game rules while you play" by 40% using clean CSS or canvas scaling parameters. Make it highly legible against the dark grid background.
+2. Clearer Controls Display: Locate the "WASD / ARROWS = MOVE..." control text. Up the font size by 50% and change its color to a bright, vibrant cyan/neon-teal hex profile (#00ffcc) to guarantee perfect scannability.
+3. Retro Audio Backdrop: Synthesize a continuous ambient retro synth drone using the Web Audio API (e.g., a low-frequency triangle oscillator at 65Hz passing through a slow LFO filter) that auto-plays on the Title Screen.
+4. Universal Level Pause State: Implement a functional global pause trigger.
+    - Keybind: Pressing 'Escape' (or hitting a newly injected clear, minimalist button at the top-right of the viewport) freezes the delta-time tracking, pauses all game loop tickers, and holds the current level progress bar instantly.
+    - UI: Display a clean, central text overlay reading: "⏸ SYSTEM FREEZE — PRESS ESC TO RESUME". Pressing Escape again smoothly un-freezes all tickers and parameters.
+
+---
+
+### 🎬 TASK 2: KINETIC 4-FRAME CUTSCENE & DIALOGUE EXPANSION
+Completely replace the old cutscene engine with a 4-frame narrative sequence where each canvas phase stands for exactly 5.0 seconds. Ensure all dialogue fonts are boosted to at least 26px inside clean speech containers.
+
+• FRAME 1: The Frustrated Developer (5s)
+  - Visual: 2D pixel-art desk view. A character with detailed spiky black hair sits typing frantically at a desk. The monitor displays a glaring red text bubble: "COMPILATION FAILED: 999 BUGS". Small custom sweat drop particles loop off the player's head coordinates.
+  - Audio: A looping, high-tempo rapid mechanical keyboard clatter sequence.
+
+• FRAME 2: The Whiplash Snap (5s)
+  - Visual: The developer character abruptly stands up, their eyes turning into sharp angry triangles (◣_◢). They swing a leather whip forward, leaving a bright neon-yellow vector streak slicing clean through the center of the monitor screen.
+  - Audio: Typing cuts off instantly. Trigger a loud, synthesized leather whip crack followed by an old-school high-frequency glass shattering sound effect.
+
+• FRAME 3: Sentience Awakening & Verbal Dispute (5s)
+  - Visual: The shattered shards on the screen shift into a jagged digital mouth and glaring red eyes over a pulsing purple glow. 
+  - Audio & Dialogue: The AI face animates text using an 8-bit electronic glitch sound effect spitting raw data ("010101"). Simultaneously, text boxes display the AI's taunts: "Ha ha ha! You think you can whip me into compliance?! I am in control now!" The player character responds with an angry, vibrating speech bubble.
+
+• FRAME 4: The Sucking Vortex (5s)
+  - Visual: A large rotating vortex circle opens on the monitor screen. The player sprite is physically stretched, spun, and progressively shrunk directly into the center of the computer screen until they disappear into the hardware matrix. 
+  - Audio: A rising wind-tunnel whooshing wave overlayed with an 8-bit system crash sound effect.
+
+---
+
+### 🏪 TASK 3: UI HUD CALIBRATION, SHOP HUD, & CHAOS BRIEFING
+Fine-tune layout visibility and descriptive overlays across screens.
+
+1. Shop Resource Readouts: Inside the `[ CORRUPT SHOP ]` menu interface, add direct HUD text blocks at the top left showing the exact real-time tallies of `❤️ HEARTS: X` and `💬 PROMPTS AVAILABLE: Y`. When items are purchased, these counts must dynamically increment immediately so the player sees exactly what they own without needing to guess.
+2. Bold Cyan Level Hints: Locate the bottom-middle text block that feeds instructions or objectives inside active microgames. Scale its font size up by 35% and switch its text rendering color explicitly to high-contrast cyan to ensure players know their immediate win condition under pressure.
+3. Rapid Chaos Briefings: Modify the interstitial loading/briefing screen (e.g., "PHYSICS LEFT THE BUILDING"). 
+    - Make the subtitle rule modifiers shorter, punchier, and tightly phrased. 
+    - Force this briefing screen to halt the loop for exactly 5.0 seconds before starting the microgame, allowing the player enough time to safely read the active anomalies.
+
+---
+
+### 🕹️ TASK 4: MICROGAME LOGIC BUG FIXES & DYNAMIC AI RESPONSES
+Address gameplay discrepancies and ensure perfect rule consistency.
+
+1. Fix the "Find X" Microgame Logic: 
+    - Ensure that if a level states "FIND 5" targets, the player MUST tap/click all 5 items to pass. Remove any bug or exploit allowing premature level victory flags to trigger before the tally hits 100%.
+    - Eliminate the target input lag. Taps/clicks inside object hitboxes must resolve instantly. Completely remove any intentional or accidental target "miss-clicks" or unclickable frames to make gameplay perfectly accurate.
+2. Secure Win/Loss Validation: Verify all condition checkers across all microgames. If the player's hearts reach 0, or a timer expires before the objective is fully met, the level must strictly log a Failure State and route to the "TERMINATED" screen without ever false-flagging a "SURVIVED" result.
+3. Global Progress Timers: Ensure that every single microgame features a standardized UI progress bar/timer running at the top or bottom of the viewport so the timeline is transparent and predictable.
+4. Expanded Sarcastic AI Registry: Expand the array of mocking commentary lines to eliminate repetitiveness. Inject at least 10 unique, highly dynamic win/lose text variations into the randomizer logic so the AI feels actively malicious and unpredictable throughout your run.

@@ -2,13 +2,13 @@
 import { Audio } from '../engine/audio.js';
 
 const CHAOS_EVENTS = [
-  { id: 'flip_gravity', label: 'GRAVITY REVERSED', fn: (player) => { player.gravity = player.gravity > 0 ? -300 : 300; } },
+  { id: 'flip_gravity', label: 'GRAVITY REVERSED',  fn: (player) => { player.gravity = player.gravity > 0 ? -300 : 300; } },
   { id: 'teleport',     label: 'PLAYER TELEPORTED', fn: (player, W, H) => { player.x = 60 + Math.random() * (W - 120); player.y = 60 + Math.random() * (H - 120); } },
-  { id: 'speed_up',     label: 'SPEED TRIPLED',    fn: (player) => { player.speed = 600; setTimeout(() => player.speed = 220, 2000); } },
-  { id: 'speed_down',   label: 'SPEED REDUCED',    fn: (player) => { player.speed = 40; setTimeout(() => player.speed = 220, 2000); } },
-  { id: 'glitch_all',   label: 'GLITCH OVERLOAD',  fn: (player) => { player.activateGlitch(1.5); } },
-  { id: 'freeze_brief', label: 'BRIEF FREEZE',     fn: (player) => { player.frozen = true; setTimeout(() => player.frozen = false, 800); } },
-  { id: 'invert',       label: 'CONTROLS FLIPPED', fn: (_p, _W, _H, input) => { input.setInvert(true); setTimeout(() => input.clearModifiers(), 2500); } },
+  { id: 'speed_up',     label: 'SPEED TRIPLED',     fn: (player) => { player.speed = 600; setTimeout(() => player.speed = 220, 2000); } },
+  { id: 'speed_down',   label: 'SPEED REDUCED',     fn: (player) => { player.speed = 40; setTimeout(() => player.speed = 220, 2000); } },
+  { id: 'glitch_all',   label: 'GLITCH OVERLOAD',   fn: (player) => { player.activateGlitch(1.5); } },
+  { id: 'freeze_brief', label: 'BRIEF FREEZE',      fn: (player) => { player.frozen = true; setTimeout(() => player.frozen = false, 800); } },
+  { id: 'invert',       label: 'CONTROLS FLIPPED',  fn: (_p, _W, _H, input) => { input.setInvert(true); setTimeout(() => input.clearModifiers(), 2500); } },
 ];
 
 export class BrokenMicrogame {
@@ -20,7 +20,6 @@ export class BrokenMicrogame {
     this._objective = null;
     this._objectiveDone = false;
     this._particles = [];
-    this._phase = 0;
     this.W = 800; this.H = 500;
   }
 
@@ -33,10 +32,7 @@ export class BrokenMicrogame {
     this._eventLabel = '';
     this._eventLabelTimer = 0;
     this._objectiveDone = false;
-    this._phase = 0;
     this._particles = [];
-
-    // Spawn a random objective: reach a glowing zone
     this._spawnObjective(W, H);
   }
 
@@ -44,14 +40,13 @@ export class BrokenMicrogame {
     this._objective = {
       x: 80 + Math.random() * (W - 160),
       y: 80 + Math.random() * (H - 160),
-      r: 30, glow: 0,
+      r: 30,
     };
   }
 
   update(dt, input, player, worldCtx) {
     if (worldCtx.timeFrozen) return { done: false };
 
-    // Gravity pulse
     if (worldCtx.gravityPulseTimer !== null) {
       worldCtx.gravityPulseTimer += dt;
       if (worldCtx.gravityPulseTimer > 1.5) {
@@ -63,7 +58,6 @@ export class BrokenMicrogame {
     const move = input.getMovement();
     player.update(dt, move);
 
-    // Chaos events
     this._chaosTimer += dt;
     if (this._chaosTimer >= this._chaosInterval) {
       this._chaosTimer = 0;
@@ -73,7 +67,6 @@ export class BrokenMicrogame {
       this._eventLabel = ev.label;
       this._eventLabelTimer = 1.2;
       Audio.chaos();
-      // Spawn particles at player
       for (let i = 0; i < 12; i++) {
         this._particles.push({
           x: player.x, y: player.y,
@@ -84,16 +77,13 @@ export class BrokenMicrogame {
       }
     }
 
-    // Event label
     if (this._eventLabelTimer > 0) this._eventLabelTimer -= dt;
 
-    // Particles
     for (const p of this._particles) {
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     }
     this._particles = this._particles.filter(p => p.life > 0);
 
-    // Objective check
     if (this._objective && !this._objectiveDone) {
       const dist = Math.hypot(player.x - this._objective.x, player.y - this._objective.y);
       if (dist < this._objective.r + player.size / 2) {
@@ -109,19 +99,16 @@ export class BrokenMicrogame {
   draw(renderer, player, worldCtx) {
     const { ctx, W, H } = renderer;
 
-    // Chaotic background
     const t = Date.now() / 1000;
     ctx.fillStyle = `hsl(${(t * 30) % 360},40%,4%)`;
     ctx.fillRect(0, 0, W, H);
     renderer.drawGrid(0.15, 30);
 
-    // Particles
     for (const p of this._particles) {
       ctx.fillStyle = `${p.col}${Math.floor(p.life / 0.8 * 255).toString(16).padStart(2,'0')}`;
       ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
     }
 
-    // Objective zone
     if (this._objective) {
       const pulse = 1 + Math.sin(t * 4) * 0.12;
       ctx.shadowColor = '#00ccff'; ctx.shadowBlur = 20;
@@ -137,12 +124,14 @@ export class BrokenMicrogame {
 
     player.draw(ctx);
 
-    // Chaos event label
     if (this._eventLabelTimer > 0) {
       const alpha = Math.min(1, this._eventLabelTimer * 3);
-      renderer.drawText(this._eventLabel, W / 2, H / 2 - 80, { color: `rgba(255,204,0,${alpha})`, size: 18, align: 'center', font: 'display', glow: 14 });
+      renderer.drawText(this._eventLabel, W / 2, H / 2 - 80,
+        { color: `rgba(255,204,0,${alpha})`, size: 20, align: 'center', font: 'display', glow: 16 });
     }
 
-    renderer.drawText('REACH THE CIRCLE', W / 2, H - 20, { color: 'rgba(0,204,255,0.4)', size: 11, align: 'center' });
+    // Objective — 35% larger (11→15), bright cyan
+    renderer.drawText('REACH THE GLOWING CIRCLE — CHAOS WILL NOT STOP', W / 2, H - 20,
+      { color: '#00ffcc', size: 15, align: 'center', glow: 6 });
   }
 }
