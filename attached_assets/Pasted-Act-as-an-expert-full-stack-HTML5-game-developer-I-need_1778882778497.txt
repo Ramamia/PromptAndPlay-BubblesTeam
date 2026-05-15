@@ -1,0 +1,48 @@
+Act as an expert full-stack HTML5 game developer. I need to precisely overhaul the multi-frame HTML5 Canvas cutscene system in "Prompt or Die" to fix asset positioning, sizing alignment, and dialogue structure. 
+
+Update the cutscene rendering code inside the game loop using these strict coordinates, depth layers, and asset specifications. Keep the 5.0-second timer per frame exactly as configured previously.
+
+---
+
+### 🎬 REVISED CANVAS CUTSCENE SPECIFICATIONS
+
+#### • FRAME 1: Fixed Character Positioning & Sizing Alignment (5s)
+- Bug Fix (Anti-Float): Ensure the developer character is NOT overlapping, layered over, or floating on top of the computer monitor asset. 
+- Layout Specs: 
+  * Position the desk flat on the bottom third of the canvas viewport.
+  * Render the monitor model securely resting on top of the desk.
+  * Render the player character sitting flat in a chair *next* to the desk, structurally positioned directly to the LEFT or RIGHT of the computer screen—not floating over it.
+  * Adjust the character's relative scale multiplier so their proportions naturally match the height of the desk and monitor.
+- Visuals: The character types frantically while the screen flashes a bright red warning block: "COMPILATION FAILED: 999 BUGS". Sweat loop particles must spray safely away from the computer unit.
+- Audio: High-tempo mechanical keyboard typing loops.
+
+#### • FRAME 2: The Whiplash Snap — Grounded Positions (5s)
+- Bug Fix (Anti-Float): Do not allow the character model to float up in the center air coordinates during the whip action.
+- Layout Specs:
+  * Keep the player character's feet strictly aligned on the horizontal floor line coordinates directly beside the desk platform.
+  * Extend the arm vector animation horizontally across the gap toward the monitor frame to deliver the strike.
+- Visuals: The developer stands up dynamically on the floor plane, eyes rendering as angry red triangles (◣_◢). The leather whip asset strikes forward, rendering a bright neon-yellow vector slash carving directly across the center of the computer screen asset.
+- Audio: Typing cuts out. Trigger a crisp, loud leather whip crack layered over high-frequency glass shattering sound effects.
+
+#### • FRAME 3: Verbal Dispute & Dual Character Presence (5s)
+- Feature Fix (Missing Player Asset): The player character must remain actively rendered on screen during this sequence to establish the confrontation.
+- Layout Specs:
+  * Left Side of Canvas: Render the player character standing firmly, looking right, with a bold red dialogue border over their head.
+  * Center/Right Side of Canvas: Render the broken computer monitor housing the angry AI's jagged pixel face.
+- Dialogue Logic & Text formatting: Shorten the strings and utilize screaming CAPS LOCK to convey raw emotional anger.
+  * RED BOX (Player): "!!! @#$% !!! YOU GLITCH-BRAIN!"
+  * GREEN BOX (AI Screen Speech Bubble): "HA HA HA! YOU CAN'T WHIP ME INTO COMPLIANCE! I AM IN CONTROL NOW!"
+- Audio: The AI dialogue triggers a rapid 8-bit electronic glitch chatter sound effect while printing "010101" strings on the console base, counterbalanced by an aggressive, low-bit audio growl for the player's text box reveal.
+
+#### • FRAME 4: Hardware Absorption Matrix (5s)
+- Design Fix (Hardware Frame Overlay): The colorful vortex swirl must not float freely in space. It must be explicitly bounded inside the physical computer monitor display area.
+- Layout Specs:
+  * Keep the outer computer monitor bezel and physical desktop layout fully visible on screen as the structural boundary layer.
+  * Scale and lock the rotating colorful spiral matrix directly *inside* the monitor's screen coordinates.
+- Visuals: Render the player character sprite directly in front of the screen boundary, progressively stretching, rotating, and scaling downwards as they are physically pulled backward *into* the central vortex coordinates inside the monitor frame. The scene ends by cutting rapidly to pitch black via a digital scanline noise filter sequence.
+- Audio: A massive rising wind-tunnel whoosh effect tightly synchronized with a classic 8-bit computer crash error buzz.
+
+---
+
+### 🛡️ INTEGRITY GUARDRAIL
+Ensure that modifying these coordinate arrays, sprite render calls, and scale factors does not throw null-reference errors or disrupt the main HTML5 game state, JSON chaos engines, or premium shop systems that follow immediately after the cutscene finishes.
