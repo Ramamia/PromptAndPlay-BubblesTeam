@@ -1,20 +1,25 @@
 export class Player {
   constructor() {
     this.x = 400; this.y = 300;
-    this.size = 22;
+    this.size = 20;
     this.vx = 0; this.vy = 0;
     this.W = 800; this.H = 500;
 
+    // Chaos modifiers
     this.speed = 220;
     this.gravity = 0;
     this.frozen = false;
 
+    // Active effects
     this._shield = false; this._shieldTimer = 0;
     this._glitch = false; this._glitchTimer = 0;
     this._fast = false;   this._fastTimer = 0;
     this._invincible = false; this._invincibleTimer = 0;
 
+    // Trail
     this._trail = [];
+
+    // Visual
     this.color = '#00ff88';
     this.alive = true;
   }
@@ -40,6 +45,7 @@ export class Player {
   activateInvincible(dur = 3) { this._invincible = true; this._invincibleTimer = dur; }
 
   update(dt, move) {
+    // Timed effects
     if (this._shield && (this._shieldTimer -= dt) <= 0) this._shield = false;
     if (this._glitch && (this._glitchTimer -= dt) <= 0) { this._glitch = false; }
     if (this._fast && (this._fastTimer -= dt) <= 0) { this._fast = false; this.speed = 220; }
@@ -63,7 +69,7 @@ export class Player {
     if (this.y + h > this.H)  { this.y = this.H - h; this.vy = -Math.abs(this.vy) * 0.4; }
 
     this._trail.unshift({ x: this.x, y: this.y });
-    if (this._trail.length > 10) this._trail.pop();
+    if (this._trail.length > 8) this._trail.pop();
   }
 
   hitTest(x, y, r) {
@@ -84,13 +90,12 @@ export class Player {
     const h = this.size / 2;
     const gx = this._glitch ? (Math.random() - 0.5) * 10 : 0;
     const gy = this._glitch ? (Math.random() - 0.5) * 10 : 0;
-    const px = this.x + gx, py = this.y + gy;
 
     // Trail
     for (let i = 1; i < this._trail.length; i++) {
       const t = this._trail[i];
-      const a = (1 - i / this._trail.length) * 0.18;
-      const sz = h * (1 - i / this._trail.length) * 0.8;
+      const a = (1 - i / this._trail.length) * 0.2;
+      const sz = h * (1 - i / this._trail.length);
       ctx.fillStyle = `rgba(0,255,136,${a})`;
       ctx.fillRect(t.x - sz, t.y - sz, sz * 2, sz * 2);
     }
@@ -99,56 +104,22 @@ export class Player {
     if (this._shield) {
       ctx.shadowColor = '#00ccff'; ctx.shadowBlur = 20;
       ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(px, py, h + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(this.x + gx, this.y + gy, h + 10, 0, Math.PI * 2); ctx.stroke();
       ctx.shadowBlur = 0;
     }
 
     // Invincible flicker
     if (this._invincible && Math.floor(Date.now() / 80) % 2 === 0) return;
 
+    // Main body
     const col = this._glitch ? '#ff2244' : this.color;
-
-    // Body glow
     ctx.shadowColor = col; ctx.shadowBlur = 14;
     ctx.fillStyle = col;
-    ctx.fillRect(px - h, py - h, this.size, this.size);
+    ctx.fillRect(this.x + gx - h, this.y + gy - h, this.size, this.size);
+
+    // Highlight
     ctx.shadowBlur = 0;
-
-    // ── Character face drawn on the box ──
-    // Black hair on top
-    ctx.fillStyle = '#111111';
-    ctx.fillRect(px - h, py - h, this.size, 5);
-    // Spiky hair tuft
-    ctx.fillRect(px - 3, py - h - 4, 4, 5);
-    ctx.fillRect(px + 2, py - h - 3, 4, 4);
-
-    // Eyes
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(px - h + 4, py - h + 7, 5, 5);
-    ctx.fillRect(px + h - 9, py - h + 7, 5, 5);
-    // Pupils
-    ctx.fillStyle = '#000';
-    ctx.fillRect(px - h + 5, py - h + 8, 3, 3);
-    ctx.fillRect(px + h - 8, py - h + 8, 3, 3);
-    // Eye shine
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(px - h + 6, py - h + 8, 1, 1);
-    ctx.fillRect(px + h - 7, py - h + 8, 1, 1);
-
-    // Mouth — happy or worried
-    ctx.fillStyle = '#cc4422';
-    if (this._glitch) {
-      // Screaming
-      ctx.fillRect(px - 4, py - h + 15, 8, 5);
-    } else {
-      // Slight smile
-      ctx.fillRect(px - 3, py - h + 15, 6, 2);
-      ctx.fillRect(px - 4, py - h + 16, 2, 2);
-      ctx.fillRect(px + 2, py - h + 16, 2, 2);
-    }
-
-    // Body stripe (shirt detail)
-    ctx.fillStyle = `rgba(255,255,255,0.15)`;
-    ctx.fillRect(px - h + 2, py, this.size - 4, this.size / 2 - 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(this.x + gx - h + 3, this.y + gy - h + 3, 5, 5);
   }
 }

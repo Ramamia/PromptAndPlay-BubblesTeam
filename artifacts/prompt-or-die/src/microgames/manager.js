@@ -1,23 +1,20 @@
-import { DodgeMicrogame }      from './dodge.js';
-import { TapMicrogame }        from './tap.js';
-import { ClickMicrogame }      from './click.js';
-import { SurvivalMicrogame }   from './survival.js';
-import { BrokenMicrogame }     from './broken.js';
-import { ObedienceMicrogame }  from './obedience.js';
-import { TracingMicrogame }    from './tracing.js';
+import { DodgeMicrogame }    from './dodge.js';
+import { TapMicrogame }      from './tap.js';
+import { ClickMicrogame }    from './click.js';
+import { SurvivalMicrogame } from './survival.js';
+import { BrokenMicrogame }   from './broken.js';
 
-const GAME_ROTATION = ['dodge', 'tap', 'survival', 'click', 'broken', 'obedience', 'tracing'];
+// Rotation order — always different from previous
+const GAME_ROTATION = ['dodge', 'tap', 'survival', 'click', 'broken'];
 
 export class MicrogameManager {
   constructor() {
     this._games = {
-      dodge:     new DodgeMicrogame(),
-      tap:       new TapMicrogame(),
-      click:     new ClickMicrogame(),
-      survival:  new SurvivalMicrogame(),
-      broken:    new BrokenMicrogame(),
-      obedience: new ObedienceMicrogame(),
-      tracing:   new TracingMicrogame(),
+      dodge:    new DodgeMicrogame(),
+      tap:      new TapMicrogame(),
+      click:    new ClickMicrogame(),
+      survival: new SurvivalMicrogame(),
+      broken:   new BrokenMicrogame(),
     };
     this._currentKey = null;
     this._current = null;
@@ -25,6 +22,7 @@ export class MicrogameManager {
   }
 
   pick(level) {
+    // Rotate through pool, never repeat consecutive
     const filtered = GAME_ROTATION.filter(k => k !== this._lastKey);
     const key = filtered[level % filtered.length];
     this._lastKey = key;
@@ -49,5 +47,4 @@ export class MicrogameManager {
   }
 
   get name() { return this._currentKey || ''; }
-  get title() { return this._current?.title || this._currentKey?.toUpperCase() || ''; }
 }
