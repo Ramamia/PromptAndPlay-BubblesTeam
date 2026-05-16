@@ -28,12 +28,10 @@ export class TapMicrogame {
 
   _canvasCoords(mx, my) {
     const canvas = document.getElementById('game-canvas');
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = rect.width / this.W;
-    const scaleY = rect.height / this.H;
+    const rect   = canvas.getBoundingClientRect();
     return {
-      cx: (mx - rect.left) / scaleX,
-      cy: (my - rect.top) / scaleY,
+      cx: (mx - rect.left) * (canvas.width  / rect.width),
+      cy: (my - rect.top)  * (canvas.height / rect.height),
     };
   }
 

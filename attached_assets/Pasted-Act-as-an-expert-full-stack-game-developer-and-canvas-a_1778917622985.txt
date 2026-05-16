@@ -1,0 +1,58 @@
+Act as an expert full-stack game developer and canvas animator. I need to implement a comprehensive upgrade to the game logic, UI feedback, and canvas-rendered cutscene frames in "Prompt or Die". 
+
+Execute the following modular tasks systematically. Maintain strict 60fps performance, ensure perfect game loop continuity, and verify that no existing physics modifiers or state configurations crash.
+
+---
+
+### 🛠️ TASK 1: THE REWARDED AD SYSTEM UPGRADE & COIN BALANCING
+- UI Text Modification: Locate the central "WATCH AD (FAKE) 0 Coins" button. Rewrite its text string dynamically to display the reward clearly: "📺 WATCH AD (+15 COINS)".
+- Audio Synthesizer Integration: Build a custom, upbeat 15-second retro procedural commercial jingle using the Web Audio API (e.g., a looping progression of fast-paced square wave notes over a bouncy 220Hz triangle bassline).
+- Absolute Audio Control: Ensure this audio track is fully connected to the active '#ad-mute-btn' click handler. Toggling mute must instantly drop the jingle's gain node value to 0, and unmuting must safely restore it to 0.05.
+- Fulfillment Engine Audit: Verify that upon reaching 0 on the countdown timer and clicking the exit confirmation button, exactly +15 coins are added to the live balance, written to LocalStorage, and immediately updated in the Shop HUD display.
+
+---
+
+### 🏪 TASK 2: SHOP LOGIC SANITY CHECK, ACCESSIBILITY, & BALANCE LOCKS
+- Eliminate Shield Mechanics: Completely remove the "BUY SHIELD 25 Coins" button card and its associated logic layer from the shop viewport array.
+- Insufficient Fund State Locks: Implement an active check against item costs (Heart = 30 Coins, Prompt = 20 Coins):
+  * If the player's current coin balance is less than the cost of an item, set that card's state to disabled, lower its opacity to 0.4, and turn off its click event handlers.
+  * Append a mocking sub-text warning string beneath the disabled card rendering in bright red: "LOSER: YOU DON'T HAVE THE COINS!".
+- HUD Layout Repositioning: Inside active microgames, raise the baseline Y-coordinate of the middle-bottom instruction text (e.g., "CLICK ALL 6 TARGETS") by 60 pixels. This guarantees that when the lower cyan pill prompt typing box overlay slides into view, it never overlaps, obscures, or covers up the level objective rules.
+- Interstitial Screen Polish: Locate the level countdown ticker reading "auto-advancing in 3s...". Increase its CSS or canvas font size to 24px and apply a sharp, vibrant neon-cyan text fill (#00ffcc) to ensure perfect legibility.
+
+---
+
+### 🎯 TASK 3: TAPPING TEMPLATE INTERACTION FIX
+- Input Raycast Alignment: Fix the input lag and coordinate offset bug inside the Crazy Pop-Up/Target Tapping microgame loop. Ensure that click/tap events map directly to the target canvas bounds by calculating precise scaling factors:
+  const rect = canvas.getBoundingClientRect();
+  const clickX = (event.clientX - rect.left) * (canvas.width / rect.width);
+  const clickY = (event.clientY - rect.top) * (canvas.height / rect.height);
+- Perfect Hitbox Verification: Check these coordinates against the precise radii of the active target circles. Hits inside the true hitboxes must resolve instantaneously on the exact frame the click is registered, removing any frame drops or accidental "false loss" triggers.
+
+---
+
+### 🎬 TASK 4: FRAME-BY-FRAME CANVAS CUTSCENE OVERHAUL & STEP CONTROLS
+- Global Asset Art Pass: Across all four cutscene frames, rewrite the draw functions for the computer monitor structure. Apply a thick 4px dark bezel outline accompanied by clear, retro grey/matte-shaded geometric highlights so it instantly looks like a defined desktop terminal.
+- Navigation Ticker Adjustment: Change the functionality of the Spacebar key parameter during cutscenes. Pressing Spacebar must execute a step-forward function to advance strictly to the *next frame* in sequence—it must NOT skip the entire cutscene.
+
+• FRAME 1: Enhanced Work Desk Environment (6s)
+  - Layout: Maintain the large hero character sitting squarely in their chair on the floor plane next to the computer workspace.
+  - Visuals: Add a soft, pulsing ambient desktop glow tracking across the keyboard level. The monitor flashes an intense red error modal: "COMPILATION FAILED: 999 BUGS FOUND".
+  - Audio: A crisp, alternating low-bit typing sound effect tracking the motion of their hands.
+
+• FRAME 2: The Whiplash Wave Motion (6s)
+  - Visuals: Animate the leather whip trail as a beautiful, flowing sine-wave stroke vector that curls over and strikes down cleanly across the screen. 
+  - Erase the static yellow slash line. Replace it with a crumbling matrix animation—drawing fractured grey mesh shards breaking loose from the screen center using a minor particle system loop.
+  - Text Bubble: Draw a bold screaming dialogue asset over the developer's head reading: "IVE HAD ENOUGH! JUST WORK FOR ME!"
+  - Audio: Trigger a loud crack asset synchronized with the high-frequency shatter effect.
+
+• FRAME 3: Ordered Dialogue Sequence (6s)
+  - Visuals: The monitor screen morphes an explicitly angry, jagged facial construct with heavy red-angled eyes. Boost the dialogue box fonts to a highly visible 26px profile.
+  - Serialization Engine: The characters must NOT print text strings simultaneously. 
+    * Seconds 0.0 to 3.0: Display ONLY the player's red dialogue block ("!!! @#$% !!! YOU GLITCH-BRAIN!").
+    * Seconds 3.0 to 6.0: Hide the player's box, trigger an 8-bit glitch noise, and render ONLY the AI's green speech bubble ("HA HA HA! YOU CAN'T WHIP ME INTO COMPLIANCE! I AM IN CONTROL NOW!").
+
+• FRAME 4: High-Velocity Chaotic Absorption (6s)
+  - Visuals: Scale up the rotating multi-colored vortex portal circle to fill 95% of the interior screen workspace. 
+  - Animation Curve: At Second 0, the player character asset starts at full size right in front of the terminal. Apply an exponential ease-in velocity equation to their scale and translation paths. The sprite must spin, stretch, and rapidly shrink down into a microscopic point as it gets sucked violently inside the monitor frame in a fast, chaotic animation path.
+  - Audio: A massive rising wind-tunnel whoosh effect layered over a system error crash buzz.

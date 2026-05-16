@@ -108,9 +108,14 @@ export class HUD {
     for (const item of items) {
       const btn = document.createElement('button');
       btn.className = 'shop-item';
-      btn.innerHTML = `<span class="item-icon">${item.icon}</span><span class="item-name">${item.name}</span><span class="item-cost">${item.cost} 💰</span>`;
-      btn.disabled = coins < item.cost;
-      btn.onclick = () => onBuy(item);
+      const cantAfford = item.cost > 0 && coins < item.cost;
+      const costLabel  = item.cost > 0 ? `${item.cost} 💰` : 'FREE';
+      btn.innerHTML = `<span class="item-icon">${item.icon}</span><span class="item-name">${item.name}</span><span class="item-cost">${costLabel}</span>${cantAfford ? '<span class="shop-cant-afford">LOSER: YOU DON\'T HAVE THE COINS!</span>' : ''}`;
+      if (cantAfford) {
+        btn.disabled = true;
+      } else {
+        btn.onclick = () => onBuy(item);
+      }
       this.$shopItems.appendChild(btn);
     }
 

@@ -231,9 +231,9 @@ sm.register(STATE.CUTSCENE, {
     renderer.setRotation(0);
   },
   update(dt) {
-    if (input.pressed('Space') || input.mouse.justDown) {
-      cutscene.skip();
-    }
+    // Space = advance ONE frame; click = skip entire cutscene
+    if (input.pressed('Space')) cutscene.stepFrame();
+    else if (input.mouse.justDown) cutscene.skip();
     cutscene.update(dt);
     if (cutscene.done) sm.transition(STATE.MENU);
   },
@@ -429,9 +429,8 @@ sm.register(STATE.SHOP, {
         }
         if (!economy.spendCoins(item.cost)) return;
         Audio.purchase();
-        if (item.id === 'heart')   economy.addHeart();
-        if (item.id === 'prompt')  economy.addPromptCharge();
-        if (item.id === 'shield')  player.activateShield(5);
+        if (item.id === 'heart')  economy.addHeart();
+        if (item.id === 'prompt') economy.addPromptCharge();
         hud.updateShopCoins(economy.coins);
         hud.updateShopResources(economy.hearts, economy.promptCharges);
       },
