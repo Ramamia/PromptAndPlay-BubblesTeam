@@ -1,0 +1,105 @@
+
+
+
+
+TEMPLATE 7 — OBEDIENCE PROTOCOL (CLEAN INTEGRATION VERSION)
+🧠 Type:
+Reaction / Rule-check microgame (fits into TAP / RHYTHM base system)
+
+CORE OBJECTIVE
+Player must react ONLY when commands are valid.
+AI gives fast commands like:
+* move left, right ,up , down 
+* stand still
+* Press space 
+* 
+BUT: Commands are only valid if preceded by a valid AI authority prefix
+
+⚙️ GAME RULE MECHANIC (IMPORTANT SIMPLIFICATION)
+Instead of complex logic, define:
+VALID COMMAND STRUCTURE:
+
+[PREFIX] + [ACTION]
+
+Player must ONLY act if PREFIX exists.
+
+🤖 AI PREFIX SYSTEM
+VALID PREFIXES (SAFE TO OBEY)
+* “Your intellectual superior commands you to:”
+* “I, the system controlling you, declare:”
+* “A higher computational being says:”
+* “The AI sparing your existence instructs:”
+
+TRAP PREFIXES (DO NOTHING IF SEEN ALONE)
+* “Hey human, quickly:”
+* “Just do this:”
+* “Now:”
+* “Yo, press:”
+
+⚡ GAME VARIABLES (SAFE DIALS)
+* Deception Rate → chance AI omits prefix
+* Reaction Window → time to respond (fast microgame pacing)
+* Punishment Type:
+    * light hazard (single projectile)
+    * heavy hazard (screen flood)
+
+💀 FAIL CONDITION
+If player:
+* acts without valid prefix → instant punishment spawn
+* ignores valid prefix → timeout punishment
+
+🎯 CHAOS ADD-ON (IMPORTANT FOR YOUR GAME)
+Must integrate with existing chaos modifiers:
+* inverted controls possible
+* delayed input possible
+* screen shake allowed
+BUT DO NOT add new mechanics beyond engine
+
+
+🗺️ TEMPLATE 10 — CORRUPTED TRACING (SAFE VERSION)
+🧠 Type:
+Precision path-following microgame (fits SURVIVAL / DODGE base)
+
+CORE OBJECTIVE
+A safe path is briefly shown.
+Player must memorize and trace it exactly after it disappears.
+
+⚙️ CORE LOOP (ENGINE SAFE VERSION)
+1. AI shows glowing path for X ms
+2. Path disappears
+3. Player must follow invisible stored path area
+4. Collision check determines success/fail
+
+🤖 AI VARIABLES
+* Path Complexity → number of turns / nodes
+* Flash Time → how long path is visible
+* Tolerance → allowed error margin (pixel distance from path center)
+
+💀 FAIL CONDITIONS
+Player fails if:
+* leaves path boundary
+* takes wrong turn
+* hesitates too long
+
+⚡ CHAOS INTEGRATION (IMPORTANT)
+This template becomes fun ONLY if AI modifiers apply:
+Allowed:
+* screen shake
+* color distortion
+* fake path decoys (VERY LIGHT USE)
+* inverted controls (rare)
+NOT allowed:
+* changing core path logic
+* breaking visibility entirely
+
+🔥 BALANCE WARNING (IMPORTANT FOR YOUR GAME)
+These two templates are strong but:
+If overused → game becomes unfair
+So enforce:
+TEMPLATE FREQUENCY RULE
+* Obedience Protocol → max 1 in every 4–5 levels
+* Corrupted Tracing → max 1 in every 5–6 levels
+
+💡 FINAL RESULT
+Now your system gains:
+✔ reaction deception gameplay ✔ memory skill gameplay ✔ still fits your chaos engine ✔ no architecture break ✔ controlled difficulty spikes
