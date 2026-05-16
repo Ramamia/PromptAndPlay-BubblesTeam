@@ -3,6 +3,7 @@ import { Audio } from '../engine/audio.js';
 
 export class TapMicrogame {
   constructor() {
+    this.timeoutWins = false; // must hit all targets — timer expiry = fail
     this.targets = [];
     this._spawnTimer = 0;
     this._spawnInterval = 1.2;

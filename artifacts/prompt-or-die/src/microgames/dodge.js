@@ -1,6 +1,7 @@
 /** DODGE MODE: Objects fall from the top. Survive until timer runs out. */
 export class DodgeMicrogame {
   constructor() {
+    this.timeoutWins = true; // surviving the timer is a win
     this.objects = [];
     this._spawnTimer = 0;
     this._spawnRate = 0.7;

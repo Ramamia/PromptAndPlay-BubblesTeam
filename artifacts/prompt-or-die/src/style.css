@@ -80,14 +80,14 @@ html, body {
   background: rgba(0,0,0,0.75);
   border-bottom: 1px solid rgba(0,255,136,0.25);
   font-family: var(--display);
-  font-size: 11px; letter-spacing: 0.12em;
+  font-size: 15px; letter-spacing: 0.12em;
   pointer-events: none; z-index: 10;
 }
 #hud-center { flex: 1; display: flex; justify-content: center; }
 #timer-bar-wrap {
-  width: 200px; height: 6px;
+  width: 240px; height: 8px;
   background: rgba(255,255,255,0.1);
-  border-radius: 3px; overflow: hidden;
+  border-radius: 4px; overflow: hidden;
 }
 #timer-bar {
   height: 100%; width: 100%;
@@ -95,8 +95,8 @@ html, body {
   border-radius: 3px;
   transition: background 0.3s;
 }
-#hud-hearts { color: var(--red); letter-spacing: 0.2em; margin-left: 10px; }
-#hud-coins { color: var(--yellow); }
+#hud-hearts { color: var(--red); letter-spacing: 0.22em; font-size: 18px; margin-left: 10px; }
+#hud-coins  { color: var(--yellow); font-size: 17px; }
 
 /* ── AI Announcement ── */
 #ai-announce {
@@ -146,15 +146,25 @@ html, body {
 #result-coins { font-size: 16px; color: var(--yellow); letter-spacing: 0.1em; }
 #result-btns { display: flex; gap: 12px; margin-top: 6px; }
 #result-progress-wrap {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  margin-top: 10px; width: 240px;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12px;
+  margin-top: 10px; width: 100%;
 }
 #result-progress-bar {
-  height: 4px; width: 0%;
-  background: var(--green); border-radius: 2px;
+  height: 5px; width: 0;
+  background: var(--green); border-radius: 3px;
   transition: width linear;
+  flex-shrink: 0;
 }
-#result-progress-label { font-size: 24px; color: #00ffcc; letter-spacing: 0.08em; text-shadow: 0 0 10px #00ffcc; }
+#result-progress-label {
+  font-size: 26px; color: #00ffcc; letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-shadow: 0 0 10px #00ffcc;
+  animation: neon-pulse 1.2s ease-in-out infinite;
+}
+@keyframes neon-pulse {
+  0%,100% { text-shadow: 0 0 8px #00ffcc, 0 0 18px #00ffcc; }
+  50%      { text-shadow: 0 0 24px #00ffcc, 0 0 48px #00ffcc, 0 0 72px rgba(0,255,204,0.4); }
+}
 
 /* ── Shop ── */
 #shop-screen {
@@ -185,13 +195,17 @@ html, body {
 .shop-item {
   background: rgba(204,68,255,0.08);
   border: 1px solid rgba(204,68,255,0.3);
-  border-radius: 4px; padding: 14px 20px;
+  border-radius: 4px; padding: 18px 22px;
   text-align: center; cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
-  min-width: 140px;
+  min-width: 130px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
 }
-.shop-item:hover { background: rgba(204,68,255,0.18); border-color: var(--purple); }
-.shop-item:disabled { opacity: 0.4 !important; cursor: not-allowed; }
+.shop-item:hover:not(.shop-item-blocked) { background: rgba(204,68,255,0.18); border-color: var(--purple); }
+.shop-item.shop-item-blocked { opacity: 0.52; cursor: pointer; }
+.shop-item .item-icon { font-size: 30px; display: block; margin-bottom: 2px; }
+.shop-item .item-name { font-family: var(--display); font-size: 11px; letter-spacing: 0.1em; color: var(--purple); display: block; }
+.shop-item .item-cost { font-size: 18px; font-weight: bold; color: var(--yellow); display: block; margin-top: 3px; }
 .shop-cant-afford {
   display: block; margin-top: 6px;
   font-size: 9px; color: #ff2244;
@@ -482,3 +496,77 @@ body.palette-mono   { filter: grayscale(1) contrast(1.2); }
   line-height: 1.6;
 }
 .ad-ctrl-hidden { display: none !important; }
+
+/* ── Prompt bar offset — shift ai-announce up so bar doesn't clip rules ── */
+#ai-announce.prompt-active { padding-bottom: 80px; }
+
+/* ── Not Enough Coins Modal ── */
+#not-enough-coins-modal {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.92);
+  z-index: 999999;
+}
+.nec-box {
+  background: rgba(12,0,12,0.98);
+  border: 2px solid #ff2244;
+  border-radius: 6px;
+  padding: 36px 40px;
+  max-width: 380px; width: 90%;
+  text-align: center;
+  display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 0 40px rgba(255,34,68,0.35);
+  animation: glitch-in 0.15s steps(2);
+}
+.nec-icon  { font-size: 42px; }
+.nec-title { font-family: var(--display); font-size: 22px; font-weight: 900; letter-spacing: 0.18em; color: #ff2244; text-shadow: 0 0 16px #ff2244; }
+.nec-msg   { font-size: 12px; color: rgba(255,120,120,0.75); }
+.nec-btns  { display: flex; flex-direction: column; gap: 10px; }
+.nec-btn-ad  { background: #002200; color: #00ff88; border: 1px solid #00aa44; padding: 12px 20px; font-family: var(--display); font-size: 12px; letter-spacing: 0.1em; cursor: pointer; border-radius: 3px; transition: all 0.15s; }
+.nec-btn-ad:hover  { background: #004400; box-shadow: 0 0 14px rgba(0,255,136,0.4); }
+.nec-btn-buy { background: rgba(180,100,255,0.10); color: var(--purple); border: 1px solid rgba(180,100,255,0.4); padding: 12px 20px; font-family: var(--display); font-size: 12px; letter-spacing: 0.1em; cursor: pointer; border-radius: 3px; transition: all 0.15s; }
+.nec-btn-buy:hover { background: rgba(180,100,255,0.22); }
+.nec-cancel { margin-top: 4px; font-size: 10px; }
+
+/* ── Continue Window ── */
+#continue-window {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.96);
+  z-index: 999998;
+}
+.continue-box {
+  background: rgba(0,0,8,0.99);
+  border: 2px solid #ff2244;
+  border-radius: 8px;
+  padding: 36px 40px;
+  max-width: 440px; width: 90%;
+  text-align: center;
+  display: flex; flex-direction: column; gap: 16px;
+  box-shadow: 0 0 60px rgba(255,34,68,0.45);
+  animation: glitch-in 0.15s steps(2);
+}
+.continue-skull  { font-size: 50px; }
+.continue-title  { font-family: var(--display); font-size: 30px; font-weight: 900; letter-spacing: 0.2em; color: #ff2244; text-shadow: 0 0 20px #ff2244; animation: flicker 0.12s infinite alternate; }
+.continue-sub    { font-size: 13px; color: rgba(255,100,100,0.65); letter-spacing: 0.08em; }
+.continue-btns   { display: flex; flex-direction: column; gap: 10px; }
+.cw-btn-heart { background: rgba(255,34,68,0.14); color: #ff8888; border: 1px solid #ff4466; padding: 14px 24px; font-family: var(--display); font-size: 12px; letter-spacing: 0.1em; cursor: pointer; border-radius: 3px; transition: all 0.15s; line-height: 1.6; }
+.cw-btn-heart:not(:disabled):hover { background: rgba(255,34,68,0.28); box-shadow: 0 0 16px rgba(255,34,68,0.5); }
+.cw-btn-heart:disabled  { opacity: 0.35; cursor: not-allowed; }
+.cw-btn-ad   { background: rgba(0,180,80,0.08); color: #00ff88; border: 1px solid #00aa44; padding: 14px 24px; font-family: var(--display); font-size: 12px; letter-spacing: 0.1em; cursor: pointer; border-radius: 3px; transition: all 0.15s; line-height: 1.6; }
+.cw-btn-ad:not(:disabled):hover   { background: rgba(0,180,80,0.20); box-shadow: 0 0 16px rgba(0,255,136,0.4); }
+.cw-btn-ad:disabled   { opacity: 0.35; cursor: not-allowed; }
+.cw-btn-coins { background: rgba(200,100,255,0.10); color: var(--purple); border: 1px solid rgba(200,100,255,0.4); padding: 14px 24px; font-family: var(--display); font-size: 12px; cursor: pointer; border-radius: 3px; transition: all 0.15s; }
+.cw-btn-coins:hover { background: rgba(200,100,255,0.22); }
+.cw-price    { font-size: 11px; color: rgba(255,255,255,0.5); display: block; margin-top: 2px; }
+
+/* ── Revival animations ── */
+@keyframes revival-flash {
+  0%  { opacity: 1; }
+  80% { opacity: 0.25; }
+  100%{ opacity: 0; }
+}
+@keyframes heart-pulse {
+  0%,100% { transform: scale(1); }
+  50%      { transform: scale(1.45); filter: brightness(1.6); }
+}

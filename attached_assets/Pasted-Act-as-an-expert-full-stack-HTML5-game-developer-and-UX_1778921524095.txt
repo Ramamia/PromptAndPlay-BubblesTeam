@@ -1,0 +1,57 @@
+Act as an expert full-stack HTML5 game developer and UX engineer. I need to execute a comprehensive polish, optimization, and bug-fixing overhaul for our game—officially rebranded as "Byte Back" (formerly Prompt or Die). 
+
+Implement the following tasks cleanly. Do not alter or break the core state machines, physics modifiers, or your custom mock-payment gateway loops. Ensure all updates run at a fluid 60fps with zero console errors.
+
+---
+
+### 🎮 1. BRANDING, MAIN MENU, & HUD UX CALIBRATION
+- Rebrand Splash Layer: Locate the primary game title asset. Rewrite the text to read "BYTE BACK" in a blazing neon color profile with an exaggerated glitch-shake CSS animation. Increase the font size of the subtitle "an angry AI is rewriting the game rules while you play" by 35%.
+- Pause Visibility: Increase the size of the "ESC = Pause during levels" or pause button hint text by 50%. Switch its color to high-contrast cyan to ensure it doesn't look like tiny debug text.
+- Standardized HUD Proportions: Scale up the main in-game HUD displays (Hearts tracking icons, Coin counters, Prompt registers) by 40%. Boost line spacing and contrast so resources remain perfectly readable during high-chaos screen rotations.
+- Clean Transition Alignment: Locate the post-game countdown ticker reading "auto-advancing in Xs...". Force this layout to remain strictly locked on ONE single horizontal line centered in the middle of the screen wrapper. Boost its size to 26px with a clean neon-pulse text glow effect.
+
+---
+
+### 🏪 2. SHOP COIN VALIDATION & CARD BREAKDOWN REDESIGN
+- Rigid Purchase Handshakes: Repair the broken purchase checker immediately. The shop must strictly block users from buying items when their coin balance drops below the item cost.
+- Button Failure Defenses: If a player does not have enough coins to purchase an item card, immediately apply `.disabled` attributes, drop the card opacity to 0.4, remove all hover state scaling effects, and completely deactivate its pointer-event click listeners.
+- Sarcastic Cost Feedback: Directly beneath any disabled shop button, append a bright red subtext notification string reading: "LOSER: YOU DON'T HAVE THE COINS!".
+- Clean Price Stack Layout: Redesign the layout of the standard shop cards to create a better hierarchy. Break the strings onto separate rows so they read vertically stacked:
+  Row 1: Buy Heart
+  Row 2: 30 🪙
+  (Apply this exact double-row alignment block to 'Buy Prompt' and 'Watch Ad', replacing the price string on the ad card with the text 'FREE' in a larger, bolder font scale).
+
+---
+
+### 🎬 3. CUTSCENE STREAMLINING, SPEEDUP, & REPLAY BYPASS
+- Text Clutter Removal: To prevent visual clutter, locate the subtitle bar container at the bottom center of the cutscene viewport ("COMPILATION FAILED...", "THE WHIPLASH...", etc.) and permanently delete it from all frames. Keep only the core dialogue speech bubbles active.
+- Kinetic Animation Acceleration: Increase the velocity properties across the entire intro cutscene sequence. Double the speed of camera tracking pans, transition fades, and sprite responses.
+- Exaggerated Monitor Slam: Inside Frame 2, erase the static diagonal yellow line. Replace the impact frame with a dramatic screen-shake function, a full-screen white canvas flash, and an exploding grey matrix particle loop that simulates the monitor screen physically shattering.
+- Frame 4 Anchor: Ensure that the outer computer terminal frame and desktop stand remain completely visible as a structural outline, making it clear the shrinking player sprite is being pulled directly *into* the screen.
+- Cutscene Step Interception: Ensure the Spacebar key advances the cutscene frame-by-frame instead of skipping the entire cinematic.
+- Post-Death Speedrun Loop: Ensure the full intro cutscene plays ONLY on initial boot. When a player hits a "GAME OVER" state and restarts, bypass the intro entirely and flash a rapid, randomized, highly sarcastic AI text callout before throwing them right back into level 1:
+  * "oh you're back already?"
+  * "that attempt was emotionally devastating."
+  * "retrying won't improve your genetics."
+  * "you lost to rotating squares."
+
+---
+
+### 🕹️ 4. CRITICAL GAMEPLAY LOGIC BUG FIXES
+- Dynamic Prompt Box Shifter: Fix the prompt box layout conflict. The exact frame the cyan prompt text-input panel transitions into view at the bottom of the screen, dynamically offset the baseline Y-coordinate of the level rules overlay upwards by 80px to completely avoid clipping or text overlapping.
+- Secure Blue Circle Win-Check: Fix the "Reach the Glowing Zone / Blue Circle" microgame. The player must ONLY trigger a success state if their player character coordinates intersect with the glowing zone's bounding radius *before* the level progress bar hits zero. If the timer runs out first, force a hard failure loop.
+- Absolute Target Tally Gate: Fix the "Tap/Click Objects" microgame logic. The victory condition checker must explicitly compare: `if (CurrentCount >= RequiredCount) { win(); } else { fail(); }`. Block the engine from triggering a success screen if the timer runs out while the player is sitting at a partial score (like 3/5 targets clicked).
+
+---
+
+### 📺 5. AD NOTIFICATION POPUPS & EXTRA HEART RECOVERY LOOP
+- Dynamic Out-Of-Cash Triggers: Permanently remove the "Watch Ad" card from the standard base shop layout view. Instead, when a player attempts to click a standard item card (Heart or Prompt) that they cannot afford, open a glitchy modal popup reading: "❌ NOT ENOUGH COINS".
+- Pop-Up Redirection Choices: Provide two clean button routes inside this warning overlay:
+  1. [📺 Watch Ad for +15 Coins] -> launches the 15-second simulated video canvas engine.
+  2. [🪙 Buy More Coins] -> hooks directly into our local `/mock-checkout.html` store map.
+- Anti-Spam Protections: Disable the ad button immediately upon invocation to block duplicate execution streams.
+- One-Chance Continuation Gate: When a user hits 0 hearts and loses, overlay a high-priority Continue Window presenting two distinct lifelines:
+  1. [❤️ BUY EXTRA HEART] -> spends 30 coins from their current pool to revive with exactly 1 heart.
+  2. [📺 WATCH AD TO CONTINUE] -> plays a full-length ad simulation to revive with exactly 1 heart.
+- Revival Constraints: The ad-based continue lifeline can only be executed ONCE per run. If the player dies a second time, lock the ad option out completely and display a "Buy More Coins" popup route if their coin balance is flat.
+- Kinetic Revival Feedback: Upon successfully continuing via either method, trigger an exaggerated heart recovery effect—fire a procedural high-pitched health-chime audio tone, flash the screen green, and play a heart scaling pulse animation to signal to the player: "YOU GOT ONE LAST CHANCE."

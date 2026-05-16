@@ -1,4 +1,4 @@
-// Frontend item config — mirrors server ITEMS (qty only; type used for display)
+// Frontend item config — mirrors server ITEMS
 const PREMIUM_ITEMS = [
   { id: 'hearts_3',  label: '❤️ Buy 3 Hearts',     price: '$0.99' },
   { id: 'coins_50',  label: '🪙 Buy 50 Coins',      price: '$1.49' },
@@ -7,36 +7,39 @@ const PREMIUM_ITEMS = [
 
 export class HUD {
   constructor() {
-    this.$hud     = document.getElementById('hud');
-    this.$round   = document.getElementById('round-num');
-    this.$hearts  = document.getElementById('hud-hearts');
-    this.$timer   = document.getElementById('timer-bar');
-    this.$coins   = document.getElementById('coin-num');
-    this.$prompt  = document.getElementById('prompt-bar');
-    this.$input   = document.getElementById('prompt-input');
-    this.$charges = document.getElementById('charges-num');
-    this.$announce     = document.getElementById('ai-announce');
-    this.$announceMsg  = document.getElementById('ai-msg');
+    this.$hud      = document.getElementById('hud');
+    this.$round    = document.getElementById('round-num');
+    this.$hearts   = document.getElementById('hud-hearts');
+    this.$timer    = document.getElementById('timer-bar');
+    this.$coins    = document.getElementById('coin-num');
+    this.$prompt   = document.getElementById('prompt-bar');
+    this.$input    = document.getElementById('prompt-input');
+    this.$charges  = document.getElementById('charges-num');
+    this.$announce      = document.getElementById('ai-announce');
+    this.$announceMsg   = document.getElementById('ai-msg');
     this.$announceRules = document.getElementById('ai-rules');
-    this.$result  = document.getElementById('result-screen');
-    this.$verdict = document.getElementById('result-verdict');
-    this.$aiComment = document.getElementById('result-ai-comment');
+    this.$result   = document.getElementById('result-screen');
+    this.$verdict  = document.getElementById('result-verdict');
+    this.$aiComment   = document.getElementById('result-ai-comment');
     this.$resultCoins = document.getElementById('result-coins');
-    this.$btnShop = document.getElementById('btn-shop');
-    this.$btnNext = document.getElementById('btn-next');
-    this.$progressBar = document.getElementById('result-progress-bar');
+    this.$btnShop  = document.getElementById('btn-shop');
+    this.$btnNext  = document.getElementById('btn-next');
+    this.$progressBar   = document.getElementById('result-progress-bar');
     this.$progressLabel = document.getElementById('result-progress-label');
-    this.$shop    = document.getElementById('shop-screen');
-    this.$shopItems = document.getElementById('shop-items');
-    this.$shopCoins = document.getElementById('shop-coin-num');
-    this.$shopHearts = document.getElementById('shop-hearts-num');
+    this.$shop     = document.getElementById('shop-screen');
+    this.$shopItems  = document.getElementById('shop-items');
+    this.$shopCoins  = document.getElementById('shop-coin-num');
+    this.$shopHearts  = document.getElementById('shop-hearts-num');
     this.$shopPrompts = document.getElementById('shop-prompts-num');
-    this.$gameover = document.getElementById('gameover-screen');
-    this.$goScore = document.getElementById('gameover-score');
-    this.$goAi    = document.getElementById('gameover-ai');
+    this.$gameover   = document.getElementById('gameover-screen');
+    this.$goScore    = document.getElementById('gameover-score');
+    this.$goAi       = document.getElementById('gameover-ai');
     this.$btnRestart = document.getElementById('btn-restart');
     this.$pauseOverlay = document.getElementById('pause-overlay');
-    this.$pauseBtn = document.getElementById('pause-btn');
+    this.$pauseBtn   = document.getElementById('pause-btn');
+    // Callbacks stored for not-enough-coins modal
+    this._shopOnWatchAd  = null;
+    this._shopOnBuyCoins = null;
   }
 
   showHUD() { this.$hud.classList.remove('hidden'); }
@@ -56,12 +59,8 @@ export class HUD {
   showPauseBtn() { if (this.$pauseBtn) this.$pauseBtn.classList.remove('hidden'); }
   hidePauseBtn() { if (this.$pauseBtn) this.$pauseBtn.classList.add('hidden'); }
 
-  showPause() {
-    if (this.$pauseOverlay) this.$pauseOverlay.classList.remove('hidden');
-  }
-  hidePause() {
-    if (this.$pauseOverlay) this.$pauseOverlay.classList.add('hidden');
-  }
+  showPause() { if (this.$pauseOverlay) this.$pauseOverlay.classList.remove('hidden'); }
+  hidePause() { if (this.$pauseOverlay) this.$pauseOverlay.classList.add('hidden'); }
 
   showAnnounce(msg, rules = []) {
     this.$announceMsg.textContent = msg;
@@ -74,10 +73,16 @@ export class HUD {
     this.$prompt.classList.remove('hidden');
     this.$charges.textContent = charges;
     this.$input.value = '';
+    // Offset ai-announce so prompt bar doesn't overlap rules text
+    if (this.$announce) this.$announce.classList.add('prompt-active');
     setTimeout(() => this.$input.focus(), 50);
   }
-  hidePromptBar() { this.$prompt.classList.add('hidden'); this.$input.blur(); }
-  getPrompt() { return this.$input.value.trim().toLowerCase(); }
+  hidePromptBar() {
+    this.$prompt.classList.add('hidden');
+    this.$input.blur();
+    if (this.$announce) this.$announce.classList.remove('prompt-active');
+  }
+  getPrompt()   { return this.$input.value.trim().toLowerCase(); }
   clearPrompt() { this.$input.value = ''; }
   setCharges(n) { this.$charges.textContent = n; }
 
@@ -89,17 +94,20 @@ export class HUD {
     this.$btnShop.onclick = onShop;
     this.$btnNext.onclick = onNext;
     this.$progressBar.style.transition = 'none';
-    this.$progressBar.style.width = '0%';
+    this.$progressBar.style.width = '0';
     this.$result.classList.remove('hidden');
     setTimeout(() => {
       this.$progressBar.style.transition = 'width 3s linear';
-      this.$progressBar.style.width = '100%';
+      this.$progressBar.style.width = '120px';
     }, 50);
   }
   hideResult() { this.$result.classList.add('hidden'); }
 
-  showShop(coins, hearts, prompts, items, onBuy, onLeave) {
-    this.$shopCoins.textContent = coins;
+  showShop(coins, hearts, prompts, items, onBuy, onLeave, onWatchAdForCoins, onBuyCoinsExternal) {
+    this._shopOnWatchAd  = onWatchAdForCoins  || null;
+    this._shopOnBuyCoins = onBuyCoinsExternal || null;
+
+    this.$shopCoins.textContent  = coins;
     if (this.$shopHearts)  this.$shopHearts.textContent  = hearts;
     if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
 
@@ -107,19 +115,25 @@ export class HUD {
     this.$shopItems.innerHTML = '';
     for (const item of items) {
       const btn = document.createElement('button');
-      btn.className = 'shop-item';
       const cantAfford = item.cost > 0 && coins < item.cost;
-      const costLabel  = item.cost > 0 ? `${item.cost} 💰` : 'FREE';
-      btn.innerHTML = `<span class="item-icon">${item.icon}</span><span class="item-name">${item.name}</span><span class="item-cost">${costLabel}</span>${cantAfford ? '<span class="shop-cant-afford">LOSER: YOU DON\'T HAVE THE COINS!</span>' : ''}`;
+      const costLabel  = item.cost > 0 ? `${item.cost} 💰` : '<span style="color:#00ff88;font-weight:900">FREE</span>';
+
+      btn.className = 'shop-item' + (cantAfford ? ' shop-item-blocked' : '');
+      btn.innerHTML = `
+        <span class="item-icon">${item.icon}</span>
+        <span class="item-name">${item.name}</span>
+        <span class="item-cost">${costLabel}</span>
+        ${cantAfford ? '<span class="shop-cant-afford">LOSER: YOU DON\'T HAVE THE COINS!</span>' : ''}`;
+
       if (cantAfford) {
-        btn.disabled = true;
+        btn.onclick = () => this._showNotEnoughCoinsModal();
       } else {
         btn.onclick = () => onBuy(item);
       }
       this.$shopItems.appendChild(btn);
     }
 
-    // ── Premium checkout vault ──────────────────────────────────────────────
+    // Premium checkout vault
     const vault = document.createElement('div');
     vault.className = 'premium-checkout-vault';
     vault.innerHTML = `
@@ -147,8 +161,6 @@ export class HUD {
 
   updateShopCoins(n) {
     this.$shopCoins.textContent = n;
-    const buttons = this.$shopItems ? this.$shopItems.querySelectorAll('.shop-item') : [];
-    buttons.forEach(btn => { /* cost is in btn text; re-disable if needed */ });
   }
 
   updateShopResources(hearts, prompts) {
@@ -156,10 +168,96 @@ export class HUD {
     if (this.$shopPrompts) this.$shopPrompts.textContent = prompts;
   }
 
+  // ── Not Enough Coins modal (injected into DOM on demand) ──────────────────
+  _showNotEnoughCoinsModal() {
+    let el = document.getElementById('not-enough-coins-modal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'not-enough-coins-modal';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = `
+      <div class="nec-box">
+        <div class="nec-icon">❌</div>
+        <div class="nec-title">NOT ENOUGH COINS</div>
+        <div class="nec-msg">You need more coins to buy this item.</div>
+        <div class="nec-btns">
+          <button id="nec-watch-ad" class="nec-btn-ad">📺 WATCH AD FOR +15 COINS</button>
+          <button id="nec-buy-coins" class="nec-btn-buy">🪙 BUY MORE COINS</button>
+        </div>
+        <button id="nec-close" class="btn-ghost nec-cancel">CANCEL</button>
+      </div>`;
+    el.classList.remove('hidden');
+
+    document.getElementById('nec-watch-ad').onclick = () => {
+      el.classList.add('hidden');
+      if (this._shopOnWatchAd) this._shopOnWatchAd();
+    };
+    document.getElementById('nec-buy-coins').onclick = () => {
+      el.classList.add('hidden');
+      if (this._shopOnBuyCoins) this._shopOnBuyCoins();
+    };
+    document.getElementById('nec-close').onclick = () => {
+      el.classList.add('hidden');
+    };
+  }
+
+  // ── Continue Window (0 hearts game-over last-chance screen) ──────────────
+  showContinueWindow(coins, adUsed, onBuyHeart, onWatchAd, onBuyCoins, onGiveUp) {
+    let el = document.getElementById('continue-window');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'continue-window';
+      document.body.appendChild(el);
+    }
+    const canAffordHeart = coins >= 30;
+    const showBuyCoins   = adUsed && !canAffordHeart;
+
+    el.innerHTML = `
+      <div class="continue-box">
+        <div class="continue-skull">💀</div>
+        <div class="continue-title">YOU DIED</div>
+        <div class="continue-sub">Hearts: 0 &nbsp;|&nbsp; Coins: ${coins}</div>
+        <div class="continue-btns">
+          <button id="cw-buy-heart" ${canAffordHeart ? '' : 'disabled'} class="cw-btn-heart">
+            ❤️ BUY EXTRA HEART
+            <span class="cw-price">30 🪙</span>
+          </button>
+          ${showBuyCoins
+            ? '<button id="cw-buy-coins" class="cw-btn-coins">🪙 BUY MORE COINS<span class="cw-price">Real money</span></button>'
+            : `<button id="cw-watch-ad" ${adUsed ? 'disabled' : ''} class="cw-btn-ad">
+                 📺 WATCH AD TO CONTINUE
+                 <span class="cw-price">${adUsed ? '⛔ ALREADY USED' : 'FREE — once per run'}</span>
+               </button>`}
+        </div>
+        <button id="cw-give-up" class="btn-danger">☠ GIVE UP</button>
+      </div>`;
+    el.classList.remove('hidden');
+
+    const buyBtn  = document.getElementById('cw-buy-heart');
+    const giveBtn = document.getElementById('cw-give-up');
+
+    if (canAffordHeart && buyBtn) buyBtn.onclick = onBuyHeart;
+    if (giveBtn) giveBtn.onclick = onGiveUp;
+
+    if (showBuyCoins) {
+      const bcBtn = document.getElementById('cw-buy-coins');
+      if (bcBtn) bcBtn.onclick = onBuyCoins;
+    } else {
+      const adBtn = document.getElementById('cw-watch-ad');
+      if (adBtn && !adUsed) adBtn.onclick = onWatchAd;
+    }
+  }
+
+  hideContinueWindow() {
+    const el = document.getElementById('continue-window');
+    if (el) el.classList.add('hidden');
+  }
+
   showGameOver(score, aiTaunt, onRestart) {
-    this.$goScore.textContent = `SCORE: ${score}`;
-    this.$goAi.textContent = `"${aiTaunt}"`;
-    this.$btnRestart.onclick = onRestart;
+    this.$goScore.textContent  = `SCORE: ${score}`;
+    this.$goAi.textContent     = `"${aiTaunt}"`;
+    this.$btnRestart.onclick   = onRestart;
     this.$gameover.classList.remove('hidden');
   }
   hideGameOver() { this.$gameover.classList.add('hidden'); }
@@ -168,5 +266,8 @@ export class HUD {
     this.hideHUD(); this.hideAnnounce(); this.hidePromptBar();
     this.hideResult(); this.hideShop(); this.hideGameOver();
     this.hidePause(); this.hidePauseBtn();
+    this.hideContinueWindow();
+    const necModal = document.getElementById('not-enough-coins-modal');
+    if (necModal) necModal.classList.add('hidden');
   }
 }

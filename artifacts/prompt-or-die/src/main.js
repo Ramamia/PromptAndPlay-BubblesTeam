@@ -73,6 +73,9 @@ let promptBarShown  = false;
 // Set by payment interceptor — skips BOOT→CUTSCENE→MENU and lands in SHOP
 let _returnToShop = false;
 
+let _adContinueUsed = false; // One free ad-revive per run
+let _sarcastText    = '';    // Text shown on the sarcastic restart screen
+
 // ── Stripe / Mock checkout trigger (exposed on window for hud.js buttons) ─────
 // Sandbox mode: always redirect directly to /mock-checkout.html.
 // When STRIPE_SECRET_KEY is present on the server the same URL triggers a real
@@ -293,7 +296,9 @@ sm.register(STATE.MICROGAME, {
     if (hud.$pauseBtn) hud.$pauseBtn.textContent = '⏸';
 
     renderer.resize();
-    const W = renderer.W, H = renderer.H - 50;
+    const W = renderer.W;
+    // Reserve extra space at bottom if prompt bar will be shown this level
+    const H = renderer.H - 50 - (economy.promptCharges > 0 ? 80 : 0);
     player.frozen = false;
     player.gravity = 0;
 
@@ -348,7 +353,7 @@ sm.register(STATE.MICROGAME, {
     const result = mgr.update(dt, input, player, worldCtx);
 
     if (levelTimer >= LEVEL_DURATION && !result.done) {
-      sm.transition(STATE.RESULT, { won: true });
+      sm.transition(STATE.RESULT, { won: mgr.timeoutWins });
       return;
     }
 
@@ -415,18 +420,6 @@ sm.register(STATE.SHOP, {
       economy.promptCharges,
       SHOP_ITEMS,
       (item) => {
-        // ── Rewarded ad — interactive 15s canvas ad ──
-        if (item.id === 'ad') {
-          adCanvas.show().then(({ claimed }) => {
-            if (claimed) {
-              economy.addCoins(15);
-              hud.updateShopCoins(economy.coins);
-              hud.updateShopResources(economy.hearts, economy.promptCharges);
-              Audio.coin();
-            }
-          });
-          return;
-        }
         if (!economy.spendCoins(item.cost)) return;
         Audio.purchase();
         if (item.id === 'heart')  economy.addHeart();
@@ -434,7 +427,20 @@ sm.register(STATE.SHOP, {
         hud.updateShopCoins(economy.coins);
         hud.updateShopResources(economy.hearts, economy.promptCharges);
       },
-      () => sm.transition(STATE.ANNOUNCE)
+      () => sm.transition(STATE.ANNOUNCE),
+      // onWatchAdForCoins — watch a rewarded ad from the "not enough coins" modal
+      () => {
+        adCanvas.show().then(({ claimed }) => {
+          if (claimed) {
+            economy.addCoins(15);
+            Audio.coin();
+            // Re-enter shop fresh so item buttons update
+            sm.transition(STATE.SHOP);
+          }
+        });
+      },
+      // onBuyCoinsExternal — trigger Stripe checkout for coins pack
+      () => window.triggerStripeCheckout('coins_50', null)
     );
   },
   exit() { hud.hideShop(); },
@@ -445,22 +451,79 @@ sm.register(STATE.GAMEOVER, {
     hud.hideAll();
     Audio.gameover();
     document.body.className = '';
+    _adContinueUsed = false;
     const taunt = GAMEOVER_TAUNTS[Math.floor(Math.random() * GAMEOVER_TAUNTS.length)];
     hud.showGameOver(economy.score, taunt, () => {
       worldCtx.level = 0;
       economy.reset();
-      cutscene.reset();
-      sm.transition(STATE.CUTSCENE);
+      const lines = [
+        "oh you're back already?",
+        "that attempt was emotionally devastating.",
+        "retrying won't improve your genetics.",
+        "you lost to rotating squares.",
+        "error: skill not found.",
+      ];
+      _sarcastText = lines[Math.floor(Math.random() * lines.length)];
+      sm.transition('SARCAST');
     });
   },
   exit() { hud.hideGameOver(); },
+});
+
+// Sarcastic bypass screen — skip cutscene + menu on restart; shows for 2.5s
+sm.register('SARCAST', {
+  _timer: 0,
+  enter() {
+    hud.hideAll();
+    renderer.setZoom(1);
+    renderer.setRotation(0);
+    this._timer = 0;
+    worldCtx.level = 0;
+    currentRuleset = generateRuleset(0);
+    applyRuleset(currentRuleset, player, input, worldCtx);
+    worldCtx._baseGlitch = worldCtx.glitchLevel;
+  },
+  update(dt) {
+    this._timer += dt;
+    if (this._timer >= 2.5) sm.transition(STATE.ANNOUNCE);
+  },
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function advanceAfterResult(won) {
   if (!won && economy.dead) {
-    sm.transition(STATE.GAMEOVER);
+    // Show continue window — one last chance before true game over
+    hud.showContinueWindow(
+      economy.coins,
+      _adContinueUsed,
+      () => { // onBuyHeart (costs 30 coins)
+        if (!economy.spendCoins(30)) return;
+        economy.addHeart();
+        hud.hideContinueWindow();
+        _doRevival();
+      },
+      () => { // onWatchAd (free, once per run)
+        hud.hideContinueWindow();
+        adCanvas.show().then(({ claimed }) => {
+          if (claimed) {
+            _adContinueUsed = true;
+            economy.addHeart();
+            _doRevival();
+          } else {
+            sm.transition(STATE.GAMEOVER);
+          }
+        });
+      },
+      () => { // onBuyCoins (external purchase)
+        hud.hideContinueWindow();
+        window.triggerStripeCheckout('coins_50', null);
+      },
+      () => { // onGiveUp
+        hud.hideContinueWindow();
+        sm.transition(STATE.GAMEOVER);
+      }
+    );
     return;
   }
   if ((worldCtx.level + 1) % 3 === 0) {
@@ -470,6 +533,24 @@ function advanceAfterResult(won) {
     worldCtx.level++;
     sm.transition(STATE.ANNOUNCE);
   }
+}
+
+function _doRevival() {
+  Audio.win();
+  setTimeout(() => Audio.coin(), 180);
+  hud.setHearts(economy.hearts);
+  // Green flash overlay
+  const fl = document.createElement('div');
+  fl.style.cssText = 'position:fixed;inset:0;background:rgba(0,255,136,0.42);z-index:999997;pointer-events:none;animation:revival-flash 0.9s ease-out forwards';
+  document.body.appendChild(fl);
+  setTimeout(() => { try { fl.remove(); } catch (_) {} }, 950);
+  // Heart pulse in HUD
+  if (hud.$hearts) {
+    hud.$hearts.style.animation = 'heart-pulse 0.5s ease-out 3';
+    setTimeout(() => { if (hud.$hearts) hud.$hearts.style.animation = ''; }, 1600);
+  }
+  worldCtx.level++;
+  sm.transition(STATE.ANNOUNCE);
 }
 
 function setupPromptHandler() {
@@ -507,6 +588,28 @@ function render() {
 
   if (sm.current === STATE.MENU) {
     menu.draw();
+    return;
+  }
+
+  if (sm.current === 'SARCAST') {
+    renderer.beginFrame(0.016);
+    const { ctx, W, H } = renderer;
+    ctx.fillStyle = '#030305'; ctx.fillRect(0, 0, W, H);
+    renderer.drawGrid(0.05);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 13px Orbitron, monospace';
+    ctx.fillStyle = '#ff2244'; ctx.shadowColor = '#ff2244'; ctx.shadowBlur = 14;
+    ctx.fillText('[ AI MOCKERY PROTOCOL ACTIVATED ]', W / 2, H / 2 - 52);
+    ctx.shadowBlur = 0;
+    ctx.font = '20px Share Tech Mono';
+    ctx.fillStyle = '#00ffcc'; ctx.shadowColor = '#00ffcc'; ctx.shadowBlur = 10;
+    ctx.fillText(`"${_sarcastText}"`, W / 2, H / 2 + 2);
+    ctx.shadowBlur = 0;
+    ctx.font = '11px Share Tech Mono';
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillText('Restarting from level 1...', W / 2, H / 2 + 50);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    renderer.endFrame(0.016, 0.04);
     return;
   }
 

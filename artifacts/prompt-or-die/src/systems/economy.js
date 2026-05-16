@@ -67,7 +67,6 @@ export class Economy {
 }
 
 export const SHOP_ITEMS = [
-  { id: 'heart',  name: 'BUY HEART',            icon: '❤️', cost: 30, description: '+1 heart' },
-  { id: 'prompt', name: 'BUY PROMPT',            icon: '💬', cost: 20, description: '+1 prompt charge' },
-  { id: 'ad',     name: '📺 WATCH AD (+15 COINS)', icon: '📺', cost: 0,  description: '+15 coins (watch 15s ad)' },
+  { id: 'heart',  name: 'BUY HEART',  icon: '❤️', cost: 30, description: '+1 heart' },
+  { id: 'prompt', name: 'BUY PROMPT', icon: '💬', cost: 20, description: '+1 prompt charge' },
 ];

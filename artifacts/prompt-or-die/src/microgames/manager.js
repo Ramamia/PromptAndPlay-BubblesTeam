@@ -46,5 +46,7 @@ export class MicrogameManager {
     this._current.draw(renderer, player, worldCtx);
   }
 
-  get name() { return this._currentKey || ''; }
+  get name()         { return this._currentKey || ''; }
+  // true = timer expiry means player survived (win); false = partial score (fail)
+  get timeoutWins()  { return this._current?.timeoutWins !== false; }
 }

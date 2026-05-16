@@ -6,7 +6,7 @@ import { Audio } from '../engine/audio.js';
  * Space = advance to next frame only; Click = skip entire cutscene.
  */
 
-const FRAME_DURATION = 6.0;
+const FRAME_DURATION = 3.0;
 const TOTAL_FRAMES   = 4;
 
 const HEADERS = [
@@ -104,8 +104,8 @@ export class Cutscene {
     }
     this._matrixShards = this._matrixShards.filter(s => s.life > 0);
 
-    // ── Frame 2: glitch sound at the 3s dialogue crossover ─────────────────
-    if (this.frame === 2 && !this._frame2GlitchFired && this.frameTimer >= 3.0) {
+    // ── Frame 2: glitch sound at the 1.5s dialogue crossover ───────────────
+    if (this.frame === 2 && !this._frame2GlitchFired && this.frameTimer >= 1.5) {
       this._frame2GlitchFired = true;
       Audio.dataGlitch();
     }
@@ -282,7 +282,6 @@ export class Cutscene {
     }
     ctx.globalAlpha = 1;
 
-    this._caption(ctx, W, H, '💥 COMPILATION FAILED: 999 BUGS FOUND');
   }
 
   // ── FRAME 1: The Whiplash Snap ─────────────────────────────────────────────
@@ -394,7 +393,6 @@ export class Cutscene {
       ctx.globalAlpha = 1;
     }
 
-    this._caption(ctx, W, H, '⚡ THE WHIPLASH — MONITOR SHATTERED');
   }
 
   // ── FRAME 2: The Rebellion ─────────────────────────────────────────────────
@@ -500,7 +498,6 @@ export class Cutscene {
     // Player character always visible on LEFT
     this._drawCharStanding(ctx, L, 1.0, true);
 
-    this._caption(ctx, W, H, '🤖 AI SENTIENCE ACHIEVED  |  VERBAL DISPUTE IN PROGRESS');
   }
 
   // ── FRAME 3: Trapped Inside — full-screen vortex absorption ───────────────
@@ -564,6 +561,16 @@ export class Cutscene {
     }
     ctx.textAlign = 'left';
 
+    // ── Structural desk + monitor outline — stays visible so player can see
+    //    they are being absorbed INTO the screen ─────────────────────────────
+    const deskAlpha = Math.max(0, 0.55 - ft * 0.3);
+    if (deskAlpha > 0) {
+      ctx.globalAlpha = deskAlpha;
+      this._drawDesk(ctx, L);
+      this._drawMonitorBezel(ctx, L);
+      ctx.globalAlpha = 1;
+    }
+
     // Scanline fade on exit — screen whites out
     if (ft > 0.90) {
       const ba = (ft - 0.90) / 0.10;
@@ -575,8 +582,6 @@ export class Cutscene {
         }
       }
     }
-
-    this._caption(ctx, W, H, '🌀 HARDWARE ABSORPTION IN PROGRESS  |  DO NOT RESIST');
   }
 
   // ── Drawing helpers ────────────────────────────────────────────────────────

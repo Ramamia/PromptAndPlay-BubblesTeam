@@ -3,6 +3,7 @@ import { Audio } from '../engine/audio.js';
 
 export class ClickMicrogame {
   constructor() {
+    this.timeoutWins = false; // must find all targets — timer expiry = fail
     this.items = [];
     this._round = 0;
     this._roundsNeeded = 5;

@@ -13,6 +13,7 @@ const CHAOS_EVENTS = [
 
 export class BrokenMicrogame {
   constructor() {
+    this.timeoutWins = false; // must reach the circle — timer expiry = fail
     this._chaosTimer = 0;
     this._chaosInterval = 2.5;
     this._eventLabel = '';

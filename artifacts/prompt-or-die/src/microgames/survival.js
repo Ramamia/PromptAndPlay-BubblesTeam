@@ -6,6 +6,7 @@ const ENEMY_TYPES = ['glitch', 'error', 'drone'];
 
 export class SurvivalMicrogame {
   constructor() {
+    this.timeoutWins = true; // surviving the timer is a win
     this.enemies = [];
     this._hitCooldown = 0;
     this._waveTimer = 0;
