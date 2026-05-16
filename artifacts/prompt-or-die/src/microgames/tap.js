@@ -126,10 +126,10 @@ export class TapMicrogame {
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-    // Objective + progress — top-right below HUD, never overlaps prompt bar
-    renderer.drawText(`⚡ CLICK ALL ${this._hitsNeeded} TARGETS`, W - 14, 62,
-      { color: '#00ffcc', size: 13, align: 'right', glow: 6 });
-    renderer.drawText(`HITS ${this._hits}/${this._hitsNeeded}  MISSES ${this._misses}/${this._maxMisses}`, W - 14, 80,
-      { color: this._misses > 0 ? '#ff4466' : '#00ff88', size: 12, align: 'right', glow: 4 });
+    // Objective — top center below HUD
+    renderer.drawText(`⚡  CLICK ALL ${this._hitsNeeded} TARGETS`, W / 2, 68,
+      { color: '#00ffcc', size: 17, align: 'center', glow: 10 });
+    renderer.drawText(`HITS ${this._hits} / ${this._hitsNeeded}    MISSES ${this._misses} / ${this._maxMisses}`, W / 2, 88,
+      { color: this._misses > 0 ? '#ff4466' : '#00ff88', size: 14, align: 'center', glow: 5 });
   }
 }

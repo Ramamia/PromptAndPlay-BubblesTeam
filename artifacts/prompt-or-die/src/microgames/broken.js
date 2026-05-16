@@ -132,7 +132,7 @@ export class BrokenMicrogame {
     }
 
     // Objective — 35% larger (11→15), bright cyan
-    renderer.drawText('⚡ REACH THE CIRCLE', W - 14, 62,
-      { color: '#00ffcc', size: 13, align: 'right', glow: 6 });
+    renderer.drawText('⚡  REACH THE CIRCLE', W / 2, 68,
+      { color: '#00ffcc', size: 17, align: 'center', glow: 10 });
   }
 }

@@ -123,6 +123,6 @@ export class DodgeMicrogame {
     }
 
     // Objective — top-right corner below HUD, never overlaps prompt bar
-    renderer.drawText('⚡ DODGE BLOCKS — SURVIVE', W - 14, 62, { color: '#00ffcc', size: 13, align: 'right', glow: 6 });
+    renderer.drawText('⚡  DODGE BLOCKS — SURVIVE', W / 2, 68, { color: '#00ffcc', size: 17, align: 'center', glow: 10 });
   }
 }

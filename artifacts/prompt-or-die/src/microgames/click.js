@@ -116,10 +116,10 @@ export class ClickMicrogame {
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-    // Target indicator (large, eye-catching)
-    renderer.drawText(`FIND: ${this._targetLabel}`, W / 2, 48, { color: '#ffcc00', size: 20, align: 'center', font: 'display', glow: 14 });
-    // Progress — top-right, never overlaps prompt bar
-    renderer.drawText(`FOUND: ${this._round}/${this._roundsNeeded}`, W - 14, 80,
-      { color: '#00ff88', size: 12, align: 'right', glow: 4 });
+    // Target indicator + progress — top center below HUD
+    renderer.drawText(`⚡  FIND: ${this._targetLabel}`, W / 2, 68,
+      { color: '#ffcc00', size: 17, align: 'center', font: 'display', glow: 14 });
+    renderer.drawText(`FOUND ${this._round} / ${this._roundsNeeded}`, W / 2, 88,
+      { color: '#00ff88', size: 14, align: 'center', glow: 5 });
   }
 }
