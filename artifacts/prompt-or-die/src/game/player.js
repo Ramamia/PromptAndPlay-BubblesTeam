@@ -26,6 +26,7 @@ export class Player {
 
   reset(W, H) {
     this.W = W; this.H = H;
+    this.yMin = 55; // keep player below the HUD bar
     this.x = W / 2; this.y = H / 2;
     this.vx = 0; this.vy = 0;
     this._trail = [];
@@ -63,9 +64,10 @@ export class Player {
     this.y += this.vy * dt;
 
     const h = this.size / 2;
-    if (this.x - h < 0)       { this.x = h;       this.vx =  Math.abs(this.vx) * 0.4; }
+    const yMin = (this.yMin || 0) + h;
+    if (this.x - h < 0)       { this.x = h;          this.vx =  Math.abs(this.vx) * 0.4; }
     if (this.x + h > this.W)  { this.x = this.W - h; this.vx = -Math.abs(this.vx) * 0.4; }
-    if (this.y - h < 0)       { this.y = h;       this.vy =  Math.abs(this.vy) * 0.4; }
+    if (this.y     < yMin)     { this.y = yMin;       this.vy =  Math.abs(this.vy) * 0.4; }
     if (this.y + h > this.H)  { this.y = this.H - h; this.vy = -Math.abs(this.vy) * 0.4; }
 
     this._trail.unshift({ x: this.x, y: this.y });

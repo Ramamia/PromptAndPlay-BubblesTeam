@@ -122,7 +122,7 @@ export class DodgeMicrogame {
       renderer.drawText('MOVE OR DIE', W / 2, H - 50, { color: '#ff2244', size: 18, align: 'center', glow: 14 });
     }
 
-    // Objective — 35% larger (11→15), bright cyan
-    renderer.drawText('DODGE ALL FALLING BLOCKS — SURVIVE THE TIMER', W / 2, H - 20, { color: '#00ffcc', size: 15, align: 'center', glow: 6 });
+    // Objective — top-right corner below HUD, never overlaps prompt bar
+    renderer.drawText('⚡ DODGE BLOCKS — SURVIVE', W - 14, 62, { color: '#00ffcc', size: 13, align: 'right', glow: 6 });
   }
 }

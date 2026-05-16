@@ -217,13 +217,41 @@ sm.register(STATE.BOOT, {
     cutscene.reset();
 
     if (_returnToShop) {
-      // Payment return: skip cutscene + menu, drop player straight into shop.
-      // worldCtx.level and economy are already set by the interceptor above.
       _returnToShop = false;
+      // Hide start screen if payment redirected back
+      const ss = document.getElementById('start-screen');
+      if (ss) ss.classList.add('hidden');
       sm.transition(STATE.SHOP);
     } else {
-      sm.transition(STATE.CUTSCENE);
+      sm.transition(STATE.START);
     }
+  },
+});
+
+sm.register(STATE.START, {
+  enter() {
+    hud.hideAll();
+    renderer.setZoom(1);
+    renderer.setRotation(0);
+    const ss = document.getElementById('start-screen');
+    if (ss) ss.classList.remove('hidden');
+    const playBtn = document.getElementById('start-play-btn');
+    if (playBtn) {
+      // Remove any old listener then attach fresh
+      const newBtn = playBtn.cloneNode(true);
+      playBtn.parentNode.replaceChild(newBtn, playBtn);
+      newBtn.addEventListener('click', () => {
+        Audio.init();
+        economy.reset();
+        worldCtx.level = 0;
+        cutscene.reset();
+        sm.transition(STATE.CUTSCENE);
+      });
+    }
+  },
+  exit() {
+    const ss = document.getElementById('start-screen');
+    if (ss) ss.classList.add('hidden');
   },
 });
 
@@ -250,6 +278,8 @@ sm.register(STATE.MENU, {
     document.body.className = '';
     Audio.beep();
     menu.enter();
+    economy.reset();
+    worldCtx.level = 0;
   },
   exit() {
     menu.exit();
@@ -258,8 +288,6 @@ sm.register(STATE.MENU, {
     menu.update(dt);
     if (input.pressed('Space') || input.mouse.justDown) {
       Audio.init();
-      economy.reset();
-      worldCtx.level = 0;
       sm.transition(STATE.ANNOUNCE);
     }
   },
@@ -399,10 +427,18 @@ sm.register(STATE.RESULT, {
       aiComment,
       coinsEarned: earned,
       onShop: () => sm.transition(STATE.SHOP),
-      onNext: () => advanceAfterResult(won),
+      onNext: () => { clearTimeout(this._autoTimer); advanceAfterResult(won); },
     });
 
     this._autoTimer = setTimeout(() => advanceAfterResult(won), RESULT_AUTO_DELAY * 1000);
+  },
+  update(dt) {
+    resultAutoTimer += dt;
+    // Live countdown label: 3 → 2 → 1
+    const remaining = Math.max(0, Math.ceil(RESULT_AUTO_DELAY - resultAutoTimer));
+    const label = remaining > 0 ? `next in ${remaining}...` : 'going...';
+    const el = document.getElementById('result-progress-label');
+    if (el && el.textContent !== label) el.textContent = label;
   },
   exit() {
     clearTimeout(this._autoTimer);

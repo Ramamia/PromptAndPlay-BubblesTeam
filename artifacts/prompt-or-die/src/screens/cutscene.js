@@ -6,7 +6,7 @@ import { Audio } from '../engine/audio.js';
  * Space = advance to next frame only; Click = skip entire cutscene.
  */
 
-const FRAME_DURATION = 3.0;
+const FRAME_DURATION = 5.0;
 const TOTAL_FRAMES   = 4;
 
 const HEADERS = [
@@ -322,9 +322,10 @@ export class Cutscene {
       }
     }
 
-    // ── Sine-wave whip from hand to monitor ────────────────────────────────
+    // ── SHARP whip strike — fast extend, barely curved, hard impact ──────────
     if (ft > 0.18) {
-      const whipFt = Math.min(1, (ft - 0.18) / 0.42);
+      // whipFt reaches 1.0 in just 0.22s for a snappy feel
+      const whipFt = Math.min(1, (ft - 0.18) / 0.22);
       const armY   = bodyTop + 20;
       const handX  = charCX + L.bodyW / 2 + 14;
       const handY  = armY;
@@ -334,36 +335,47 @@ export class Cutscene {
       const dx  = targX - handX;
       const dy  = targY - handY;
       const len = Math.hypot(dx, dy);
-      const nx  = -dy / len;   // normal perpendicular
+      const nx  = -dy / len;
       const ny  =  dx / len;
-      const SEGS = 36;
 
-      ctx.strokeStyle = '#8B4513'; ctx.lineWidth = 3;
-      ctx.shadowColor = '#8B4513'; ctx.shadowBlur = 5;
+      // Tiny perpendicular bow — max 6px so it reads as straight
+      const maxBow = 6;
+      const SEGS = 24;
+      ctx.strokeStyle = '#cc6611'; ctx.lineWidth = 4;
+      ctx.shadowColor = '#ff8800'; ctx.shadowBlur = 10;
       ctx.beginPath();
       for (let i = 0; i <= Math.floor(SEGS * whipFt); i++) {
         const tt  = i / SEGS;
         const px  = handX + dx * tt;
         const py  = handY + dy * tt;
-        // Sine wave amplitude tapers to zero at tip
-        const amp = 28 * (1 - tt) * Math.sin(tt * Math.PI * 4 + this._t * 10);
-        if (i === 0) ctx.moveTo(px + nx * amp, py + ny * amp);
-        else         ctx.lineTo(px + nx * amp, py + ny * amp);
+        const bow = maxBow * Math.sin(tt * Math.PI); // arc once, no oscillation
+        if (i === 0) ctx.moveTo(px + nx * bow, py + ny * bow);
+        else         ctx.lineTo(px + nx * bow, py + ny * bow);
       }
       ctx.stroke(); ctx.shadowBlur = 0;
 
-      // Tip spark at whip end
-      if (whipFt > 0.7) {
-        const tipT = SEGS * whipFt / SEGS;
-        const tipX = handX + dx * tipT + nx * 2;
-        const tipY = handY + dy * tipT + ny * 2;
-        ctx.strokeStyle = '#ffffaa'; ctx.lineWidth = 1.5;
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          ctx.beginPath(); ctx.moveTo(tipX, tipY);
-          ctx.lineTo(tipX + Math.cos(a) * 14, tipY + Math.sin(a) * 14);
+      // Hard impact flash when whip reaches the monitor
+      if (whipFt >= 0.98) {
+        const flashAge = ft - 0.18 - 0.22; // seconds since impact
+        const fa = Math.max(0, 1 - flashAge / 0.25);
+        if (fa > 0) {
+          ctx.globalAlpha = fa * 0.85;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 1;
+        }
+        // Spark burst at impact point
+        ctx.strokeStyle = '#ffffaa'; ctx.lineWidth = 2;
+        ctx.shadowColor = '#ffcc00'; ctx.shadowBlur = 14;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          const sr = 18 + Math.random() * 10;
+          ctx.beginPath();
+          ctx.moveTo(targX - 4, targY);
+          ctx.lineTo(targX + Math.cos(a) * sr, targY + Math.sin(a) * sr);
           ctx.stroke();
         }
+        ctx.shadowBlur = 0;
       }
     }
 
@@ -791,14 +803,22 @@ export class Cutscene {
 
   _drawHeader(ctx, W, text, ft) {
     const alpha = ft < 0.08 ? ft / 0.08 : ft > 0.88 ? (1 - ft) / 0.12 : 1;
-    const y = 40;
-    ctx.font = 'bold 20px Share Tech Mono';
+    const y = 44;
+    // Background pill so text is always readable
+    const measured = ctx.measureText(text);
+    ctx.font = 'bold 26px Orbitron, Share Tech Mono';
+    const mw = ctx.measureText(text).width;
+    ctx.globalAlpha = alpha * 0.72;
+    ctx.fillStyle = 'rgba(0,0,0,0.88)';
+    ctx.fillRect(W / 2 - mw / 2 - 18, y - 20, mw + 36, 36);
+    ctx.globalAlpha = alpha;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.globalAlpha = alpha * 0.9;
-    ctx.fillStyle = '#000';
+    // Drop-shadow
+    ctx.fillStyle = '#003322';
     ctx.fillText(text, W / 2 + 2, y + 2);
+    // Main text
     ctx.fillStyle = '#00ff88';
-    ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 12;
+    ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 18;
     ctx.fillText(text, W / 2, y);
     ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;

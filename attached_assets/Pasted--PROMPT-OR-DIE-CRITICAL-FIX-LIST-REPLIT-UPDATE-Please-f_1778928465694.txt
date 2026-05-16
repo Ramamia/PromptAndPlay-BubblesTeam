@@ -1,0 +1,136 @@
+ PROMPT OR DIE — CRITICAL FIX LIST (REPLIT UPDATE)
+Please fix the following issues in the game. These are high priority UX, gameplay, and cutscene problems.
+
+1. START SCREEN FIX (IMPORTANT)
+Currently:
+* The animation starts immediately when the game loads
+Fix:
+* Add a Start Screen BEFORE the animation
+* Start screen must include:
+    * Game title (e.g. “PROMPT OR DIE”)
+    * A clear “PLAY” button
+Flow must be: Start Screen → Player clicks PLAY → THEN cutscene animation starts
+Reason:
+* Players are currently missing the intro cutscene
+
+ 2. CUTSCENE TEXT SIZE FIX
+* Dialogue text in cutscene is too small
+* Increase font size 
+* Make it readable instantly
+* Ensure it stands out against background
+
+ 3. PLAYER OUT OF BOUNDS BUG
+Issue:
+* Player can move to top of screen and partially disappear
+Fix:
+* Add strict vertical boundaries
+* Player must NOT be able to move outside visible canvas area
+* Hard clamp position within screen bounds
+
+ 4. CUTSCENE WHIP ANIMATION FIX
+Current issue:
+* Whip animation looks like a snake / too wiggly / unclear impact
+Fix:
+* Make whip motion:
+    * sharp
+    * direct
+    * fast
+    * readable as a “strike”
+* Add stronger impact feedback (screen shake or flash)
+Also:
+* Each cutscene frame should last 2 seconds longer than current timing (increase readability and comprehension)
+
+🎮 5. PROMPT BOX UI OVERLAP FIX
+Issue:
+* In the level the text in the bottom (Instruction text) is blocked by prompt input box
+Fix:
+* Move instruction text on the top right under the other element on the topprompt box
+* Ensure:
+    * no overlap
+    * both remain readable
+    * proper spacing between HUD elements
+
+ 6. PROMPT SYSTEM (GUN / KEYWORDS VARIATION BUG)
+Issue:
+* Input like “gun” always produces the same result (banana gun)
+Fix:
+* Add MULTIPLE possible outcomes per keyword (randomized mock system)
+Example:
+“gun” can become:
+* banana cannon
+* rubber duck shooter
+* glitch laser pointer
+* confetti blaster
+* broken pixel rifle
+* 
+Same rule applies to other common prompts.
+IMPORTANT:
+* This is a MOCK SYSTEM (no real API)
+* Must feel unpredictable and varied
+
+ 7. SHOP SYSTEM FIX
+Shop contains:
+* Buy Hearts (coins)
+* Buy Tokens (coins)
+Fix logic:
+If player has NOT enough coins:
+* disable purchase button
+* show popup instead:
+Popup options:
+1. Buy More Coins
+2. Watch Ad for Coins
+If player chooses “Buy More Coins”:
+* show payment/options screen OR mock premium currency selection 
+* OR redirect to ad option
+
+ 8. BETWEEN LEVEL COUNTDOWN FIX
+Current issue:
+* “Auto advancing 3 seconds” text stays static
+Fix:
+* Must show live countdown:
+    * 3 → 2 → 1 → next level
+* Must update every second visually
+
+ 9. AI INSULT TEXT VISIBILITY FIX
+Issue:
+* AI message (the insult part) between levels is too small
+Fix:
+* Increase font size 
+* Make it clearly readable
+* Center it properly
+* Ensure it is one of the most visible UI elements
+
+ 10. LEVEL BOUNDARY BUG
+Issue:
+* Some levels have red “danger bounds” but player can still cross them
+Fix:
+* These boundaries must be:
+    * solid collision walls
+    * not passable under any condition
+* Player must be blocked or take damage on contact (as designed)
+
+ 11. GAME OVER / REBOOT FLOW
+Current:
+* Game Over → restart is unclear 
+Fix:
+On Game Over:
+* Player presses “REBOOT” 
+* Then Show a VERY SHORT mocking AI animation (2–3 seconds max)
+AI should say things like:
+* “oh you really think this time is different?”
+* “booting failure simulation again?”
+* “you enjoy losing don’t you?”
+* And theer funny options
+Then immediately restart flow
+IMPORTANT:
+* This animation must be SHORT
+* Do NOT replay full intro cutscene
+
+ OVERALL GOAL
+Fix all UI/UX clarity issues and gameplay bugs so that:
+* everything is readable during chaos
+* prompts feel varied and fun
+* shop logic is correct and fair
+* cutscenes are understandable
+* game feels fast, smooth, and intentional
+* no overlapping UI or broken boundaries

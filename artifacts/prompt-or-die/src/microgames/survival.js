@@ -103,11 +103,11 @@ export class SurvivalMicrogame {
       renderer.drawText('TOUCHING ENEMIES HEALS YOU', W / 2, 56, { color: '#00ff88', size: 14, align: 'center', glow: 6 });
     }
     if (worldCtx.stillDanger && (worldCtx._stillTimer || 0) > 0.5) {
-      renderer.drawText('KEEP MOVING!', W / 2, H - 50, { color: '#ff2244', size: 18, align: 'center', glow: 14 });
+      renderer.drawText('KEEP MOVING!', W / 2, H / 2 + 60, { color: '#ff2244', size: 18, align: 'center', glow: 14 });
     }
 
     // Objective — 35% larger (11→15), bright cyan
-    renderer.drawText('SURVIVE UNTIL THE TIMER RUNS OUT — DON\'T GET HIT', W / 2, H - 20,
-      { color: '#00ffcc', size: 15, align: 'center', glow: 6 });
+    renderer.drawText('⚡ SURVIVE — DON\'T GET HIT', W - 14, 62,
+      { color: '#00ffcc', size: 13, align: 'right', glow: 6 });
   }
 }

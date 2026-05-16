@@ -118,10 +118,8 @@ export class ClickMicrogame {
 
     // Target indicator (large, eye-catching)
     renderer.drawText(`FIND: ${this._targetLabel}`, W / 2, 48, { color: '#ffcc00', size: 20, align: 'center', font: 'display', glow: 14 });
-    renderer.drawText(`FOUND: ${this._round}/${this._roundsNeeded}`, W / 2, H - 42, { color: '#00ff88', size: 14, align: 'center' });
-
-    // Objective — 35% larger, bright cyan
-    renderer.drawText(`CLICK ONLY THE MATCHING SYMBOL — WRONG CLICK = FAIL`, W / 2, H - 20,
-      { color: '#00ffcc', size: 14, align: 'center', glow: 5 });
+    // Progress — top-right, never overlaps prompt bar
+    renderer.drawText(`FOUND: ${this._round}/${this._roundsNeeded}`, W - 14, 80,
+      { color: '#00ff88', size: 12, align: 'right', glow: 4 });
   }
 }

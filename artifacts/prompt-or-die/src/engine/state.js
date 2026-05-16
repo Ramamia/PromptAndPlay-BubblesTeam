@@ -1,5 +1,6 @@
 export const STATE = {
   BOOT: 'BOOT',
+  START: 'START',
   CUTSCENE: 'CUTSCENE',
   MENU: 'MENU',
   ANNOUNCE: 'ANNOUNCE',
