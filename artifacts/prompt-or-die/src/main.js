@@ -212,15 +212,15 @@ if (pauseBtn) {
 
 sm.register(STATE.BOOT, {
   enter() {
+    // Always kill start-screen immediately — prevents flash on payment redirect
+    const ss = document.getElementById('start-screen');
+    if (ss) ss.classList.add('hidden');
     hud.hideAll();
     Audio.init();
     cutscene.reset();
 
     if (_returnToShop) {
       _returnToShop = false;
-      // Hide start screen if payment redirected back
-      const ss = document.getElementById('start-screen');
-      if (ss) ss.classList.add('hidden');
       sm.transition(STATE.SHOP);
     } else {
       sm.transition(STATE.START);
