@@ -18,7 +18,7 @@ localPort = 24446
 run = "pnpm --filter @workspace/prompt-or-die run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/prompt-or-die", "run", "build" ]
+build = [ "bash", "-c", "npm --prefix artifacts/prompt-or-die install && npm --prefix artifacts/prompt-or-die run build" ]
 publicDir = "artifacts/prompt-or-die/dist/public"
 serve = "static"
 

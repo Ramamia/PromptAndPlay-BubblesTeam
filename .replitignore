@@ -3,3 +3,8 @@
 
 # No need to store the pnpm store twice.
 .local
+
+# Exclude local node_modules — the deployment build installs them fresh.
+# Keeping them causes npm to crash on the pnpm virtual store structure.
+node_modules
+artifacts/prompt-or-die/node_modules
